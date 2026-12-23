@@ -5,13 +5,15 @@ builder.Services.Configure<QuizSettings>(builder.Configuration.GetSection(QuizSe
 builder.Services.AddSingleton<IQuestionCatalog, CsvQuestionCatalog>();
 builder.Services.AddSingleton<IPrizeLadder, PrizeLadder>();
 builder.Services.AddSingleton<IScoringPolicy, CorrectAnswerScoringPolicy>();
-builder.Services.AddSingleton<IAnswerWindow, TimedAnswerWindow>();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IQuestionPicker, RandomQuestionPicker>();
 builder.Services.AddSingleton<GameSession>();
 builder.Services.AddHostedService<GameClock>();
 builder.Services.AddHostedService<BrowserLauncher>();
 var app = builder.Build();
-app.UseWebSockets(); app.UseDefaultFiles(); app.UseStaticFiles();
+// Sem o timeout, um celular que apaga a tela ou perde o Wi-Fi seguraria a pergunta aberta até o fim do prazo.
+app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(5), KeepAliveTimeout = TimeSpan.FromSeconds(8) });
+app.UseDefaultFiles(); app.UseStaticFiles();
 app.MapFallbackToFile("index.html");
 app.MapGet("/api/materias", (IQuestionCatalog catalog) => catalog.Subjects);
 app.Map("/ws", async (HttpContext context, GameSession game) => {

@@ -1,0 +1,78 @@
+import React, { useState } from 'react';
+import { Face } from '../shared/Face.jsx';
+import { letters, money, seatColor } from '../shared/format.js';
+import { useCountdown, useGameSocket } from '../shared/hooks.js';
+import './phone.css';
+
+export function PlayerApp() {
+  const [name, setName] = useState('');
+  const [hello, setHello] = useState(null);
+  const { data, status, notice, send } = useGameSocket(hello);
+  const state = data?.state;
+
+  if (!state) return <Join name={name} setName={setName} busy={status === 'connecting'} error={status === 'closed' ? 'Não foi possível conectar. Confira o Wi-Fi e tente de novo.' : notice} onJoin={() => setHello({ type: 'join', name: name.trim() })} />;
+
+  const answering = state.phase === 'QuestionOpen';
+  const waiting = state.phase === 'Suspense';
+  return (
+    <main className="phone" style={{ '--cor': seatColor(state.seat) }} data-dark={waiting || undefined}
+      data-result={state.phase === 'Reveal' ? (state.correct ? 'right' : 'wrong') : undefined}>
+      <header>
+        <i><Face seat={state.seat} /></i><b>{state.name}</b>
+        {!['Lobby', 'Ranking', 'Finished'].includes(state.phase) && <span>{money(state.balance)}</span>}
+      </header>
+      {status === 'closed' && <p className="lost" role="alert">Conexão perdida. <button onClick={() => location.reload()}>Entrar de novo</button></p>}
+      {answering || waiting ? <Answer key={state.questionNumber} state={state} waiting={waiting} onAnswer={option => send({ type: 'answer', option })} /> : <Message state={state} />}
+    </main>
+  );
+}
+
+function Join({ name, setName, busy, error, onJoin }) {
+  return (
+    <main className="phone">
+      <form className="join" onSubmit={event => { event.preventDefault(); onJoin(); }}>
+        <h1>Responda <span>Rápido!</span></h1>
+        <label htmlFor="nome">Como você quer aparecer na tela?</label>
+        <input id="nome" value={name} maxLength="24" autoComplete="nickname" autoFocus onChange={event => setName(event.target.value)} placeholder="Seu nome" />
+        <button className="action" disabled={busy || name.trim().length < 2}>{busy ? 'Entrando…' : 'Entrar'}</button>
+        {error && <p className="error" role="alert">{error}</p>}
+      </form>
+    </main>
+  );
+}
+
+function Answer({ state, waiting, onAnswer }) {
+  const seconds = useCountdown(state.remainingMs);
+  const chosen = state.selectedOption;
+  const locked = chosen !== null || waiting;
+  return (
+    <section className="answer" data-locked={locked || undefined}>
+      <h1 data-long={state.question.length > 90 || undefined}>{state.question}</h1>
+      <div className="choices">
+        {state.options.map((option, index) => (
+          <button key={index} disabled={locked} data-chosen={chosen === index || undefined} onClick={() => onAnswer(index)}><b>{letters[index]}</b><span>{option}</span></button>
+        ))}
+      </div>
+      <p className="status" aria-live="polite">
+        {waiting ? (chosen === null ? 'O tempo acabou. Olhe para a tela!' : 'Olhe para a tela!') : locked ? 'Resposta travada. Esperando os outros…' : `${seconds} s para responder`}
+      </p>
+    </section>
+  );
+}
+
+function Message({ state }) {
+  const { phase, correct, rank, playerCount, balance } = state;
+  const view = {
+    Lobby: { mood: 'idle', title: 'Você está dentro!', text: 'A partida começa pela tela grande.' },
+    Reveal: correct
+      ? { mood: 'happy', title: 'Acertou!', text: `+${money(state.prize)}` }
+      : { mood: 'sad', title: state.selectedOption === null ? 'Sem resposta' : 'Errou!', text: `Era ${letters[state.correctOption]}: ${state.options?.[state.correctOption]}` },
+    Ranking: { mood: 'idle', title: `${rank}º lugar`, text: `${money(balance)} · ${playerCount} ${playerCount === 1 ? 'jogador' : 'jogadores'}` },
+    Finished: { mood: rank <= 3 ? 'happy' : 'idle', title: rank === 1 ? 'Você venceu!' : `${rank}º lugar`, text: money(balance) },
+  }[phase];
+  return (
+    <section key={phase} className="message" data-phase={phase}>
+      <i><Face seat={state.seat} mood={view.mood} /></i><h1>{view.title}</h1><p>{view.text}</p>
+    </section>
+  );
+}

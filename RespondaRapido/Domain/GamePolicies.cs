@@ -8,12 +8,6 @@ public sealed class PrizeLadder : IPrizeLadder {
 }
 public interface IScoringPolicy { int Apply(int currentBalance, bool correct, int prize); }
 public sealed class CorrectAnswerScoringPolicy : IScoringPolicy { public int Apply(int currentBalance, bool correct, int prize) => correct ? currentBalance + prize : currentBalance; }
-public interface IAnswerWindow { DateTimeOffset Open(DateTimeOffset now); bool IsExpired(DateTimeOffset deadline, DateTimeOffset now); }
-public sealed class TimedAnswerWindow(Microsoft.Extensions.Options.IOptions<QuizSettings> settings) : IAnswerWindow {
- private readonly int seconds = Math.Clamp(settings.Value.AnswerSeconds, 5, 180);
- public DateTimeOffset Open(DateTimeOffset now) => now.AddSeconds(seconds);
- public bool IsExpired(DateTimeOffset deadline, DateTimeOffset now) => now >= deadline;
-}
 public interface IQuestionPicker { QuizQuestion Pick(IReadOnlyList<QuizQuestion> questions, char difficulty, IReadOnlySet<string> subjects, IReadOnlySet<int> used); }
 public sealed class RandomQuestionPicker : IQuestionPicker {
  private readonly Random random = new();

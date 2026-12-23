@@ -1,0 +1,34 @@
+:root {
+  --palco: #2a3be0;
+  --palco-fundo: #1a269f;
+  --apagado: #080b2e;
+  --tinta: #0b0f3a;
+  --papel: #ffffff;
+  --amarelo: #ffd32a;
+  --certo: #19cf83;
+  --errado: #ff5468;
+  --suave: #c4caff;
+  color: var(--papel);
+  background: var(--palco);
+  font-family: 'Archivo Variable', 'Arial Narrow', Arial, sans-serif;
+  font-synthesis: none;
+}
+* { box-sizing: border-box; }
+body, h1, h2, h3, p, ol, ul { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+button, input { font: inherit; color: inherit; }
+button { border: 0; cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 3px; }
+
+.face { display: block; width: 100%; height: 100%; overflow: visible; }
+.face-thinking .face-eyes { animation: look 3.2s infinite; }
+.face-tense { animation: tremble .16s linear infinite; }
+.face-idle .face-eyes { animation: blink 4s infinite; transform-origin: 20px 17px; }
+@keyframes look { 0%, 20% { transform: translate(-3px, -3px); } 28%, 60% { transform: translate(3px, -4px); } 68%, 90% { transform: translate(0, 1px); } 100% { transform: translate(-3px, -3px); } }
+@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes tremble { 25% { transform: translate(1.5%, -1%); } 75% { transform: translate(-1.5%, 1%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+}

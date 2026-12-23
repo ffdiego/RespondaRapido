@@ -2,19 +2,20 @@
 
 ## Objetivo
 
-Criar uma aplicação social de perguntas e respostas para uma tela grande. Os jogadores participam pelo celular; a tela grande apresenta a partida e seus resultados. A experiência deve seguir a identidade visual minimalista.
+Criar uma aplicação social de perguntas e respostas para uma tela grande. Os jogadores participam pelo celular; a tela grande apresenta a partida e seus resultados. A tela grande é o centro da experiência: dinâmica, com suspense e movimento.
 
 Este arquivo registra a intenção e as decisões já conhecidas. Não invente regras de jogo para preencher lacunas: converse com o usuário antes de definir mecânicas que alterem a experiência.
 
 ## Direção visual
 
-- Fundo azul-marinho escuro: `#0e1922`.
-- Painéis: `#182933`.
-- Destaque menta: `#8ee5be`.
-- Texto principal claro: `#eef4ed`.
-- Texto secundário azul-acinzentado: `#96adb5`.
-- Tipografia sem serifa, legível à distância, com títulos pesados e hierarquia clara.
-- Use cartões arredondados, alto contraste, poucos elementos por tela e estados visuais evidentes.
+Palco de programa de auditório: cor viva, poucos elementos, tudo legível do fundo da sala. As cores ficam em `client/src/shared/base.css`.
+
+- Luzes acesas: azul-cobalto `#2a3be0`. No suspense as luzes apagam: `#080b2e`.
+- Amarelo `#ffd32a` para ação e destaque; verde `#19cf83` e vermelho `#ff5468` só para certo e errado.
+- Cada jogador tem uma cor (identidade) e um rosto (a expressão é o estado: pensando, travado, tenso, feliz, triste).
+- Tipografia Archivo variável, embutida no projeto: larga nos títulos, condensada em perguntas longas. O jogo não depende de internet.
+- Na tela grande, `1rem` vale 1% da largura de um palco 16:9; use `rem` para tudo escalar junto.
+- Toda animação deriva do estado enviado pelo servidor; a tela grande nunca sabe a resposta certa antes da fase `Reveal`.
 
 ## Arquitetura inicial sugerida
 
