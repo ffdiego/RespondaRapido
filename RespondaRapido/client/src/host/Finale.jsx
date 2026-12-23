@@ -6,14 +6,6 @@ import { hits, money, seatColor } from '../shared/format.js';
 const finale = 4.2;
 const names = new Intl.ListFormat('pt-BR');
 
-/** Mais dinheiro, com os acertos no desempate. Zero não vence. */
-function richestOf(players) {
-  const balance = Math.max(0, ...players.map(p => p.balance));
-  const richest = players.filter(p => balance > 0 && p.balance === balance);
-  const correct = Math.max(0, ...richest.map(p => p.correctCount));
-  return richest.filter(p => p.correctCount === correct);
-}
-
 function Confetti() {
   const pieces = useMemo(() => Array.from({ length: 90 }, (_, i) => ({
     left: `${Math.random() * 100}%`, background: seatColor(i),
@@ -22,7 +14,7 @@ function Confetti() {
   return <div className="confetti" aria-hidden="true">{pieces.map((style, i) => <i key={i} style={style} />)}</div>;
 }
 
-function Winner({ prize, title, value, winners, height, delay }) {
+function Winner({ prize, title, winners, height, delay, children }) {
   const size = winners.length <= 1 ? 'solo' : winners.length <= 4 ? 'shared' : 'crowd';
   return (
     <li className="winner" data-prize={prize}>
@@ -31,22 +23,28 @@ function Winner({ prize, title, value, winners, height, delay }) {
         <p className="winner-names">{!winners.length ? 'Ninguém desta vez' : size === 'crowd' ? `${winners.length} empatados` : names.format(winners.map(p => p.name))}</p>
       </motion.div>
       <motion.div className="winner-block" initial={{ height: 0 }} animate={{ height }} transition={{ duration: .6, ease: 'easeOut', delay }}>
-        <h2>{title}</h2><strong>{value}</strong>
+        <h2>{title}</h2>{children}
       </motion.div>
     </li>
   );
 }
 
+/** Quem venceu é o destaque e entra por último; o mais rico é um prêmio à parte, ao lado. */
 export function Finale({ players, onRestart }) {
   const ordered = [...players].sort((a, b) => a.position - b.position);
   const champions = ordered.filter(p => p.rank === 1 && p.correctCount > 0);
-  const richest = richestOf(ordered);
+  const fortune = Math.max(0, ...players.map(p => p.balance));
+  const richest = ordered.filter(p => fortune > 0 && p.balance === fortune);
   return (
     <div className="finale">
       <Confetti />
       <ol className="winners">
-        <Winner prize="money" title="Mais dinheiro" value={money(richest[0]?.balance)} winners={richest} height="12rem" delay={.5} />
-        <Winner prize="champion" title="Mais acertos" value={hits(champions[0]?.correctCount ?? 0)} winners={champions} height="22rem" delay={2.4} />
+        <Winner prize="champion" title={champions.length > 1 ? 'Empate no 1º lugar' : '1º lugar'} winners={champions} height="21rem" delay={2.4}>
+          <strong>{hits(champions[0]?.correctCount ?? 0)}</strong><p>{money(champions[0]?.balance)}</p>
+        </Winner>
+        <Winner prize="money" title={richest.length > 1 ? 'Jogadores mais ricos' : 'Jogador mais rico'} winners={richest} height="9rem" delay={.5}>
+          <strong>{money(fortune)}</strong>
+        </Winner>
       </ol>
       <motion.aside initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: finale }}>
         <h1>Fim de jogo!</h1>

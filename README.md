@@ -50,7 +50,7 @@ Abra `http://localhost:5078` na tela grande e use o endereço `http://IP_DO_COMP
 
 Na revelação e no placar, o botão da tela, `Espaço`, `→` ou `Page Down` (controle de apresentação) avançam. Depois da 16ª pergunta vem a tela dos vencedores, e "Nova partida" volta à sala com quem continua conectado.
 
-A classificação é por quantidade de acertos, e o dinheiro desempata. Quem empata nos dois divide a posição e a seguinte é pulada (1º, 2º, 2º, 4º). No final, a tela destaca quem fez mais dinheiro (com os acertos no desempate) e, por último, quem venceu em acertos.
+A classificação é por quantidade de acertos, e o dinheiro desempata. Quem empata nos dois divide a posição e a seguinte é pulada (1º, 2º, 2º, 4º). No final, a tela destaca quem venceu e mostra ao lado, em segundo plano, o jogador mais rico (ou os jogadores, se empatarem em dinheiro) e o total que fez.
 
 Quem perde a conexão pode voltar sempre, com o mesmo saldo e os mesmos acertos, e só perde as perguntas que não conseguiu responder. O celular tenta voltar sozinho; numa aba nova, aparece o botão "Voltar como…". Enquanto a pessoa está fora, a partida não espera por ela. A sessão vale enquanto o servidor estiver em execução.
 

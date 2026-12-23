@@ -189,6 +189,22 @@ public class MatchTests
     }
 
     [Fact]
+    public void EmpateEmDinheiroTemMaisDeUmJogadorMaisRicoMesmoComAcertosDiferentes()
+    {
+        StartWith("Ana", "Bia");
+        // R$ 1.000 + R$ 2.000 para Ana; R$ 3.000 para Bia.
+        for (var i = 0; i < 3; i++)
+        {
+            Answer("Ana", i < 2 ? 2 : 0); Answer("Bia", i == 2 ? 2 : 0);
+            Wait(Timings.SuspenseSeconds); Wait(Timings.RevealSeconds);
+            match.Advance(now);
+        }
+        Assert.True(match.ViewForPlayer("Ana", now)!.HasMostMoney);
+        Assert.True(match.ViewForPlayer("Bia", now)!.HasMostMoney);
+        Assert.Equal((1, 2), (OnHost("Ana").Rank, OnHost("Bia").Rank));
+    }
+
+    [Fact]
     public void DinheiroDesempataAcertosEEmpateTotalDivideAColocacao()
     {
         StartWith("Brenda", "Diego", "Marcelo", "Claude");

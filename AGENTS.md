@@ -43,7 +43,7 @@ Prefira por .NET 10, C#, ASP.NET Core/WebSockets. Reavalie se essa combinação 
 - Quem cai pode voltar sempre, em qualquer fase; só perde as perguntas que não conseguiu responder.
 - A classificação é por acertos; o dinheiro desempata. Empate nos dois divide a posição e pula a seguinte (1, 2, 2, 4).
 - O placar sempre mostra a quantidade de acertos e o dinheiro.
-- O final mostra dois vencedores, com destaque para o de mais acertos. O outro é o de mais dinheiro; hipótese, ainda não confirmada: nesse prêmio, os acertos desempatam.
+- O final destaca quem venceu (mais acertos, desempate por dinheiro). Ao lado, com menos destaque, "Jogador mais rico" ou, em empate de dinheiro, "Jogadores mais ricos", com o total.
 - Os tempos são configuráveis na sala e em `appsettings.json`.
 
 ## Decisões que ainda precisam ser combinadas

@@ -154,7 +154,7 @@ public sealed class Match(IReadOnlyList<QuizQuestion> questions, IReadOnlyList<S
         questionIndex + 1, ladder.TotalQuestions, CurrentPrize, current?.Text, current?.Options, RemainingMs(now),
         ResultVisible ? current?.CorrectOption : null, p.Name, p.Seat, p.SelectedOption, ResultVisible ? p.Correct : null,
         p.Balance, p.CorrectCount, RankOf(p, Current),
-        p.Balance > 0 && players.Values.All(other => (other.Balance, other.CorrectCount).CompareTo((p.Balance, p.CorrectCount)) <= 0), players.Count);
+        p.Balance > 0 && players.Values.All(other => other.Balance <= p.Balance), players.Count);
 
     /// <summary>Critério da classificação: acertos primeiro, dinheiro no desempate.</summary>
     private static (int Correct, int Balance) Current(Player p) => (p.CorrectCount, p.Balance);
