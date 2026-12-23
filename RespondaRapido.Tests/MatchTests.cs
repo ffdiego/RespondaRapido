@@ -173,7 +173,7 @@ public class MatchTests
     }
 
     [Fact]
-    public void MaisAcertosEMaisDinheiroPodemSerPessoasDiferentes()
+    public void ClassificacaoPriorizaAcertosMesmoComMenosDinheiro()
     {
         StartWith("Ana", "Bia");
         for (var i = 0; i < 16; i++)
@@ -183,8 +183,26 @@ public class MatchTests
             match.Advance(now);
         }
         var (ana, bia) = (match.ViewForPlayer("Ana", now)!, match.ViewForPlayer("Bia", now)!);
-        Assert.Equal((10, true, 2), (ana.CorrectCount, ana.HasMostCorrect, ana.Rank));
-        Assert.Equal((1, false, 1), (bia.CorrectCount, bia.HasMostCorrect, bia.Rank));
+        Assert.Equal((10, 1, false), (ana.CorrectCount, ana.Rank, ana.HasMostMoney));
+        Assert.Equal((1, 2, true), (bia.CorrectCount, bia.Rank, bia.HasMostMoney));
+        Assert.Equal((0, 1), (OnHost("Ana").Position, OnHost("Bia").Position));
+    }
+
+    [Fact]
+    public void DinheiroDesempataAcertosEEmpateTotalDivideAColocacao()
+    {
+        StartWith("Brenda", "Diego", "Marcelo", "Claude");
+        // Todos com um acerto, menos Brenda; o de Claude vale mais por ser na segunda pergunta.
+        Answer("Brenda", 0); Answer("Diego", 2); Answer("Marcelo", 2); Answer("Claude", 0);
+        Wait(Timings.SuspenseSeconds); Wait(Timings.RevealSeconds);
+        match.Advance(now);
+        Answer("Brenda", 0); Answer("Diego", 0); Answer("Marcelo", 0); Answer("Claude", 2);
+        Wait(Timings.SuspenseSeconds);
+
+        var board = match.ViewForHost(now).Players.OrderBy(p => p.Position).Select(p => (p.Rank, p.Name));
+        Assert.Equal([(1, "Claude"), (2, "Diego"), (2, "Marcelo"), (4, "Brenda")], board);
+        Assert.Equal((3, 1), (OnHost("Claude").PreviousRank, OnHost("Claude").Rank));
+        Assert.Equal(2, match.ViewForPlayer("Marcelo", now)!.Rank);
     }
 
     [Fact]

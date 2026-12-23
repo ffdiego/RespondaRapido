@@ -146,15 +146,23 @@ public sealed class Match(IReadOnlyList<QuizQuestion> questions, IReadOnlyList<S
     public HostView ViewForHost(DateTimeOffset now) => new(Phase,
         players.Values.OrderBy(p => p.Seat).Select(p => new HostPlayerView(p.Id, p.Name, p.Seat, p.Connected, p.Answered,
             OptionsLocked ? p.SelectedOption : null, ResultVisible ? p.Correct : null,
-            p.Balance, p.PreviousBalance, p.CorrectCount, p.Position, p.PreviousPosition)).ToArray(),
+            p.Balance, p.PreviousBalance, p.CorrectCount, p.PreviousCorrectCount, p.Position, p.PreviousPosition, RankOf(p, Current), RankOf(p, Previous))).ToArray(),
         subjects, questionIndex + 1, ladder.TotalQuestions, CurrentPrize, current?.Text, current?.Options, RemainingMs(now),
         ResultVisible ? current?.CorrectOption : null, timings);
 
     public PhoneView? ViewForPlayer(string id, DateTimeOffset now) => !players.TryGetValue(id, out var p) ? null : new(Phase,
         questionIndex + 1, ladder.TotalQuestions, CurrentPrize, current?.Text, current?.Options, RemainingMs(now),
         ResultVisible ? current?.CorrectOption : null, p.Name, p.Seat, p.SelectedOption, ResultVisible ? p.Correct : null,
-        p.Balance, p.CorrectCount, players.Values.Count(other => other.Balance > p.Balance) + 1,
-        p.CorrectCount > 0 && players.Values.All(other => other.CorrectCount <= p.CorrectCount), players.Count);
+        p.Balance, p.CorrectCount, RankOf(p, Current),
+        p.Balance > 0 && players.Values.All(other => (other.Balance, other.CorrectCount).CompareTo((p.Balance, p.CorrectCount)) <= 0), players.Count);
+
+    /// <summary>Critério da classificação: acertos primeiro, dinheiro no desempate.</summary>
+    private static (int Correct, int Balance) Current(Player p) => (p.CorrectCount, p.Balance);
+    private static (int Correct, int Balance) Previous(Player p) => (p.PreviousCorrectCount, p.PreviousBalance);
+
+    /// <summary>Empatados em acertos e dinheiro dividem a colocação, e a seguinte é pulada: 1, 2, 2, 4.</summary>
+    private int RankOf(Player player, Func<Player, (int Correct, int Balance)> standing) =>
+        players.Values.Count(other => standing(other).CompareTo(standing(player)) > 0) + 1;
 
     private static TimeSpan Seconds(double value) => TimeSpan.FromSeconds(value);
 
@@ -188,10 +196,10 @@ public sealed class Match(IReadOnlyList<QuizQuestion> questions, IReadOnlyList<S
         {
             var correct = p.SelectedOption == current!.CorrectOption;
             return p with { Correct = correct, PreviousBalance = p.Balance, Balance = scoring.Apply(p.Balance, correct, prize),
-                CorrectCount = p.CorrectCount + (correct ? 1 : 0) };
+                PreviousCorrectCount = p.CorrectCount, CorrectCount = p.CorrectCount + (correct ? 1 : 0) };
         });
         // Em empate, quem já estava na frente continua na frente: ninguém se move sem motivo.
-        var ordered = scored.OrderByDescending(p => p.Balance).ThenBy(p => p.Position).ToArray();
+        var ordered = scored.OrderByDescending(Current).ThenBy(p => p.Position).ToArray();
         for (var i = 0; i < ordered.Length; i++)
             players[ordered[i].Id] = ordered[i] with { PreviousPosition = ordered[i].Position, Position = i };
     }

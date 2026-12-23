@@ -66,9 +66,9 @@ function Answer({ state, waiting, onAnswer }) {
 }
 
 function Message({ state }) {
-  const { phase, correct, rank, playerCount, balance, correctCount, hasMostCorrect } = state;
-  const richest = rank === 1 && balance > 0;
-  const score = `${money(balance)} · ${hits(correctCount)}`;
+  const { phase, correct, rank, playerCount, balance, correctCount, hasMostMoney } = state;
+  const champion = rank === 1 && correctCount > 0;
+  const score = `${hits(correctCount)} · ${money(balance)}`;
   const view = {
     Lobby: { mood: 'idle', title: 'Você está dentro!', text: 'A partida começa pela tela grande.' },
     Reveal: correct
@@ -76,8 +76,8 @@ function Message({ state }) {
       : { mood: 'sad', title: state.selectedOption === null ? 'Sem resposta' : 'Errou!', text: `Era ${letters[state.correctOption]}: ${state.options?.[state.correctOption]}` },
     Ranking: { mood: 'idle', title: `${rank}º de ${playerCount}`, text: score },
     Finished: {
-      mood: richest || hasMostCorrect ? 'happy' : 'idle',
-      title: richest && hasMostCorrect ? 'Você levou tudo!' : richest ? 'Mais dinheiro!' : hasMostCorrect ? 'Mais acertos!' : `${rank}º de ${playerCount}`,
+      mood: champion || hasMostMoney ? 'happy' : 'idle',
+      title: champion && hasMostMoney ? 'Você levou tudo!' : champion ? 'Você venceu!' : hasMostMoney ? 'Mais dinheiro!' : `${rank}º de ${playerCount}`,
       text: score,
     },
   }[phase];

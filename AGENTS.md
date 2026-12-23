@@ -41,8 +41,9 @@ Prefira por .NET 10, C#, ASP.NET Core/WebSockets. Reavalie se essa combinação 
 
 - A escada de valores imita o Show do Milhão, inclusive a última pergunta de R$ 1 milhão. Não suavize.
 - Quem cai pode voltar sempre, em qualquer fase; só perde as perguntas que não conseguiu responder.
-- O placar sempre mostra a quantidade de acertos ao lado do dinheiro.
-- Há dois vencedores: mais dinheiro e mais acertos. Hipótese, ainda não confirmada: em empate, todos os empatados vencem.
+- A classificação é por acertos; o dinheiro desempata. Empate nos dois divide a posição e pula a seguinte (1, 2, 2, 4).
+- O placar sempre mostra a quantidade de acertos e o dinheiro.
+- O final mostra dois vencedores, com destaque para o de mais acertos. O outro é o de mais dinheiro; hipótese, ainda não confirmada: nesse prêmio, os acertos desempatam.
 - Os tempos são configuráveis na sala e em `appsettings.json`.
 
 ## Decisões que ainda precisam ser combinadas
@@ -52,7 +53,7 @@ Antes de fixar a mecânica, alinhe com o usuário:
 - origem e formato do banco de perguntas;
 - alternativas, respostas livres ou ambos;
 - temporizador e comportamento para quem não responde;
-- desempates, equipes e quantidade de rodadas;
+- equipes e quantidade de rodadas;
 - quem escolhe/inicia perguntas e quais controles existem na tela grande;
 - se jogadores novos podem entrar depois do início (hoje, não);
 - se o app será apenas para rede local ou também para partidas pela internet;

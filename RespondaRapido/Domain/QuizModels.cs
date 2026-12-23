@@ -17,14 +17,16 @@ public sealed record Player(string Id, string Name, int Seat)
     public int Balance { get; init; }
     public int PreviousBalance { get; init; }
     public int CorrectCount { get; init; }
-    /// <summary>Lugar na ordem do placar (0 = topo). Nunca se repete, mesmo com saldos empatados.</summary>
+    public int PreviousCorrectCount { get; init; }
+    /// <summary>Linha que ocupa no placar (0 = topo). Nunca se repete; a colocação, que admite empate, é calculada em <see cref="Match"/>.</summary>
     public int Position { get; init; }
     public int PreviousPosition { get; init; }
     public bool Answered => SelectedOption is not null;
 }
 
 public sealed record HostPlayerView(string Id, string Name, int Seat, bool Connected, bool Answered, int? SelectedOption, bool? Correct,
-    int Balance, int PreviousBalance, int CorrectCount, int Position, int PreviousPosition);
+    int Balance, int PreviousBalance, int CorrectCount, int PreviousCorrectCount,
+    int Position, int PreviousPosition, int Rank, int PreviousRank);
 
 public sealed record HostView(GamePhase Phase, IReadOnlyList<HostPlayerView> Players, IReadOnlyList<Subject> Subjects,
     int QuestionNumber, int TotalQuestions, int Prize, string? Question, string[]? Options, int? RemainingMs, int? CorrectOption, PhaseTimings Timings);
@@ -32,7 +34,7 @@ public sealed record HostView(GamePhase Phase, IReadOnlyList<HostPlayerView> Pla
 /// <summary>O celular recebe apenas os dados do próprio jogador.</summary>
 public sealed record PhoneView(GamePhase Phase, int QuestionNumber, int TotalQuestions, int Prize, string? Question, string[]? Options,
     int? RemainingMs, int? CorrectOption, string Name, int Seat, int? SelectedOption, bool? Correct, int Balance, int CorrectCount, int Rank,
-    bool HasMostCorrect, int PlayerCount);
+    bool HasMostMoney, int PlayerCount);
 
 public sealed class QuizSettings
 {

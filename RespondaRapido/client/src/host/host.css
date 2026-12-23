@@ -128,20 +128,20 @@ html.is-host { font-size: min(1vw, 1.7778vh); overflow: hidden; }
 .row-rank { width: 5rem; font-size: 2.8rem; font-weight: 900; }
 .row-face { flex: none; width: 4.2rem; height: 4.2rem; border-radius: 50%; box-shadow: 0 0 0 .3rem #ffffffb0; }
 .row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 2.8rem; font-weight: 800; }
-.row-balance { font-size: 2.8rem; font-weight: 900; font-stretch: 88%; font-variant-numeric: tabular-nums; }
-.row-hits { min-width: 9rem; text-align: right; font-size: 2rem; font-weight: 700; white-space: nowrap; }
-.row-balance { min-width: 16rem; text-align: right; }
+.row-hits { min-width: 14rem; text-align: right; font-size: 2.8rem; font-weight: 900; font-stretch: 88%; white-space: nowrap; transform-origin: right; }
+.row-balance { min-width: 11rem; text-align: right; font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .row-gain, .row-climb { padding: .35rem 1rem; border-radius: 99rem; background: var(--tinta); color: var(--papel); font-size: 1.8rem; font-weight: 800; white-space: nowrap; }
 .rows:not([data-columns='1']) .row { padding: .3rem .5rem; }
 .rows:not([data-columns='1']) .row-body { gap: .8rem; padding: 0 1rem; border-radius: 1rem; }
 .rows:not([data-columns='1']) .row-rank { width: 3rem; font-size: 1.8rem; }
 .rows:not([data-columns='1']) .row-face { width: 2.8rem; height: 2.8rem; }
-.rows:not([data-columns='1']) :is(.row-name, .row-balance) { font-size: 1.8rem; }
+.rows:not([data-columns='1']) :is(.row-name, .row-hits) { font-size: 1.8rem; }
 .rows:not([data-columns='1']) :is(.row-gain, .row-climb) { padding: .2rem .7rem; font-size: 1.3rem; }
-.rows:not([data-columns='1']) .row-hits { min-width: 0; font-size: 1.4rem; }
-.rows:not([data-columns='1']) .row-balance { min-width: 0; }
-.rows[data-columns='3'] .row-hits { font-size: 1.15rem; font-stretch: 80%; }
-.rows[data-columns='3'] :is(.row-name, .row-balance) { font-size: 1.5rem; }
+.rows:not([data-columns='1']) .row-hits { min-width: 7rem; }
+.rows:not([data-columns='1']) .row-balance { min-width: 0; font-size: 1.4rem; }
+.rows[data-columns='3'] .row-hits { min-width: 5.4rem; }
+.rows[data-columns='3'] .row-balance { font-size: 1.15rem; font-stretch: 80%; }
+.rows[data-columns='3'] :is(.row-name, .row-hits) { font-size: 1.5rem; }
 .rows[data-columns='3'] .row-climb { display: none; }
 .rows[data-columns='3'] .row-body { gap: .6rem; }
 
@@ -157,7 +157,9 @@ html.is-host { font-size: min(1vw, 1.7778vh); overflow: hidden; }
 .winner-block { overflow: hidden; border-radius: 1.6rem 1.6rem 0 0; background: var(--amarelo); color: var(--tinta); white-space: nowrap; }
 .winner-block h2 { padding-top: 2rem; font-size: 2.6rem; font-weight: 800; }
 .winner-block strong { display: block; margin-top: .4rem; font-size: 3.7rem; line-height: 1.1; font-weight: 900; font-stretch: 85%; }
-.winner[data-prize='hits'] .winner-block { background: var(--papel); }
+.winner[data-prize='money'] .winner-block { background: var(--papel); }
+.winner[data-prize='money'] .winner-faces[data-size='solo'] i { width: 10rem; height: 10rem; }
+.winner[data-prize='champion'] .winner-block strong { font-size: 4.6rem; }
 .finale aside { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1.8rem; min-width: 0; min-height: 0; padding-bottom: 3rem; }
 .finale h1 { font-size: 4.6rem; line-height: 1; font-weight: 900; white-space: nowrap; }
 .rest { width: 100%; min-height: 0; overflow: hidden; }
@@ -166,10 +168,10 @@ html.is-host { font-size: min(1vw, 1.7778vh); overflow: hidden; }
 .rest i { flex: none; width: 2.6rem; height: 2.6rem; }
 .rest b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rest em { font-style: normal; font-weight: 700; white-space: nowrap; font-stretch: 85%; }
-.rest em:last-child { min-width: 9rem; text-align: right; color: var(--amarelo); }
+.rest em:last-child { min-width: 6.4rem; text-align: right; color: var(--amarelo); }
 .rest[data-crowded] li { padding: 0; font-size: 1.25rem; line-height: 1.15; }
 .rest[data-crowded] i { width: 1.4rem; height: 1.4rem; }
-.rest[data-crowded] em:last-child { min-width: 7rem; }
+.rest[data-crowded] em:last-child { min-width: 5rem; }
 .confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .confetti i { position: absolute; top: -3rem; width: 1rem; height: 1.8rem; border-radius: .2rem; animation: fall linear infinite backwards; }
 @keyframes fall { to { transform: translate(3rem, 62rem) rotate(var(--giro)); } }
