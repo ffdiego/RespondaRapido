@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { QRCodeSVG } from 'qrcode.react';
+import { Pace } from './Pace.jsx';
 import { Face } from '../shared/Face.jsx';
 
 function joinAddress(joinHost) {
@@ -11,6 +12,7 @@ function joinAddress(joinHost) {
 
 export function Lobby({ state, joinHost, onStart }) {
   const [excluded, setExcluded] = useState([]);
+  const [timings, setTimings] = useState(state.timings);
   const url = joinAddress(joinHost);
   const chosen = state.subjects.map(s => s.code).filter(code => !excluded.includes(code));
   const toggle = code => setExcluded(list => list.includes(code) ? list.filter(c => c !== code) : [...list, code]);
@@ -25,7 +27,7 @@ export function Lobby({ state, joinHost, onStart }) {
       </section>
       <section className="crowd">
         <h1 className="title">Responda <span>Rápido!</span></h1>
-        <ul className="arrivals" data-size={players.length <= 10 ? 'large' : players.length <= 14 ? 'medium' : 'small'}>
+        <ul className="arrivals" data-size={players.length <= 5 ? 'large' : players.length <= 14 ? 'medium' : 'small'}>
           <AnimatePresence>
             {players.map(player => (
               <motion.li key={player.id} layout initial={{ scale: 0, y: 60, rotate: -25 }} animate={{ scale: 1, y: 0, rotate: 0 }} exit={{ scale: 0, opacity: 0 }}
@@ -44,9 +46,12 @@ export function Lobby({ state, joinHost, onStart }) {
             </label>
           ))}
         </fieldset>
-        <button className="action" disabled={!players.length || !chosen.length} onClick={() => onStart(chosen)}>
-          {!players.length ? 'Esperando jogadores' : !chosen.length ? 'Escolha uma matéria' : `Começar com ${players.length} ${players.length === 1 ? 'jogador' : 'jogadores'}`}
-        </button>
+        <div className="launch">
+          <button className="action" disabled={!players.length || !chosen.length} onClick={() => onStart(chosen, timings)}>
+            {!players.length ? 'Esperando jogadores' : !chosen.length ? 'Escolha uma matéria' : `Começar com ${players.length} ${players.length === 1 ? 'jogador' : 'jogadores'}`}
+          </button>
+          <Pace timings={timings} onChange={setTimings} />
+        </div>
       </section>
     </div>
   );

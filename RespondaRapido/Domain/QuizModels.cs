@@ -16,6 +16,7 @@ public sealed record Player(string Id, string Name, int Seat)
     public bool? Correct { get; init; }
     public int Balance { get; init; }
     public int PreviousBalance { get; init; }
+    public int CorrectCount { get; init; }
     /// <summary>Lugar na ordem do placar (0 = topo). Nunca se repete, mesmo com saldos empatados.</summary>
     public int Position { get; init; }
     public int PreviousPosition { get; init; }
@@ -23,14 +24,15 @@ public sealed record Player(string Id, string Name, int Seat)
 }
 
 public sealed record HostPlayerView(string Id, string Name, int Seat, bool Connected, bool Answered, int? SelectedOption, bool? Correct,
-    int Balance, int PreviousBalance, int Position, int PreviousPosition);
+    int Balance, int PreviousBalance, int CorrectCount, int Position, int PreviousPosition);
 
 public sealed record HostView(GamePhase Phase, IReadOnlyList<HostPlayerView> Players, IReadOnlyList<Subject> Subjects,
-    int QuestionNumber, int TotalQuestions, int Prize, string? Question, string[]? Options, int? RemainingMs, int? CorrectOption);
+    int QuestionNumber, int TotalQuestions, int Prize, string? Question, string[]? Options, int? RemainingMs, int? CorrectOption, PhaseTimings Timings);
 
 /// <summary>O celular recebe apenas os dados do próprio jogador.</summary>
 public sealed record PhoneView(GamePhase Phase, int QuestionNumber, int TotalQuestions, int Prize, string? Question, string[]? Options,
-    int? RemainingMs, int? CorrectOption, string Name, int Seat, int? SelectedOption, bool? Correct, int Balance, int Rank, int PlayerCount);
+    int? RemainingMs, int? CorrectOption, string Name, int Seat, int? SelectedOption, bool? Correct, int Balance, int CorrectCount, int Rank,
+    bool HasMostCorrect, int PlayerCount);
 
 public sealed class QuizSettings
 {
@@ -38,6 +40,8 @@ public sealed class QuizSettings
     public int AnswerSeconds { get; set; } = 20;
     public double SuspenseSeconds { get; set; } = 5;
     public double RevealSeconds { get; set; } = 6;
+    /// <summary>Quanto tempo um celular pode ficar mudo antes de a partida deixar de esperar por ele.</summary>
+    public double DisconnectSeconds { get; set; } = 12;
     public string QuestionsFile { get; set; } = "perguntas.csv";
     public int LobbyNameMinLength { get; set; } = 2;
     public int LobbyNameMaxLength { get; set; } = 24;
@@ -47,10 +51,17 @@ public sealed class QuizSettings
     public string JoinHost { get; set; } = "";
 }
 
-public sealed record PhaseTimings(TimeSpan Answer, TimeSpan Suspense, TimeSpan Reveal)
+/// <summary>Duração das fases, em segundos. Sempre dentro dos limites, venha do arquivo ou da tela do anfitrião.</summary>
+public sealed record PhaseTimings
 {
-    public static PhaseTimings From(QuizSettings settings) => new(
-        TimeSpan.FromSeconds(Math.Clamp(settings.AnswerSeconds, 5, 180)),
-        TimeSpan.FromSeconds(Math.Clamp(settings.SuspenseSeconds, 0, 30)),
-        TimeSpan.FromSeconds(Math.Clamp(settings.RevealSeconds, 1, 60)));
+    public double AnswerSeconds { get; }
+    public double SuspenseSeconds { get; }
+    public double RevealSeconds { get; }
+
+    public PhaseTimings(double answerSeconds, double suspenseSeconds, double revealSeconds)
+    {
+        AnswerSeconds = Math.Clamp(answerSeconds, 5, 180);
+        SuspenseSeconds = Math.Clamp(suspenseSeconds, 0, 30);
+        RevealSeconds = Math.Clamp(revealSeconds, 1, 60);
+    }
 }

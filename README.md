@@ -48,11 +48,15 @@ Abra `http://localhost:5078` na tela grande e use o endereço `http://IP_DO_COMP
 4. **Revelação**: a resposta certa acende e a tela mostra quem acertou.
 5. **Placar**: começa na ordem anterior, soma os prêmios e reposiciona os jogadores. Espera o anfitrião.
 
-Na revelação e no placar, o botão da tela, `Espaço`, `→` ou `Page Down` (controle de apresentação) avançam. Depois da 16ª pergunta vem o pódio, e "Nova partida" volta à sala com quem continua conectado.
+Na revelação e no placar, o botão da tela, `Espaço`, `→` ou `Page Down` (controle de apresentação) avançam. Depois da 16ª pergunta vem a tela dos vencedores, e "Nova partida" volta à sala com quem continua conectado.
 
-Quem perde a conexão no meio da partida mantém o saldo, mas não consegue voltar; a pergunta deixa de esperar por essa pessoa em até uns 15 segundos.
+O placar mostra o dinheiro e a quantidade de acertos de cada um. No final há dois vencedores: quem juntou mais dinheiro e quem acertou mais perguntas. Em caso de empate, todos os empatados aparecem.
+
+Quem perde a conexão pode voltar sempre, com o mesmo saldo e os mesmos acertos, e só perde as perguntas que não conseguiu responder. O celular tenta voltar sozinho; numa aba nova, aparece o botão "Voltar como…". Enquanto a pessoa está fora, a partida não espera por ela. A sessão vale enquanto o servidor estiver em execução.
 
 ## Configuração
+
+O anfitrião ajusta os tempos de resposta, suspense e resposta certa na sala, em "Tempos"; o ajuste vale até o servidor fechar. Os valores iniciais vêm do arquivo de configuração.
 
 As opções ficam na seção `Quiz` de `RespondaRapido/appsettings.json` e podem ser definidas por variáveis de ambiente `Quiz__...`.
 
@@ -60,6 +64,7 @@ As opções ficam na seção `Quiz` de `RespondaRapido/appsettings.json` e podem
 - `Quiz__SuspenseSeconds`: duração do suspense entre a última resposta e a revelação (padrão 5).
 - `Quiz__RevealSeconds`: quanto tempo a resposta certa fica na tela antes do placar (padrão 6).
 - `Quiz__JoinHost`: IP ou nome usado no link e no QR code dos celulares. Vazio, o servidor detecta o endereço da rede local; preencha se ele escolher a interface errada (VPN, WSL etc.).
+- `Quiz__DisconnectSeconds`: quanto tempo um celular pode ficar sem dar sinal antes de a pergunta deixar de esperar por ele (padrão 12).
 - `Quiz__QuestionsFile`: caminho do CSV (padrão `perguntas.csv`, relativo ao diretório do servidor).
 - `Quiz__LobbyNameMinLength` e `Quiz__LobbyNameMaxLength`: limites de tamanho do nome.
 - `Quiz__OpenBrowserOnStart`: abre o endereço configurado quando o servidor inicia.
@@ -76,4 +81,4 @@ O CSV usa `;` e as colunas `NUMERO;PERGUNTA;RESP1;RESP2;RESP3;RESP4;CERTA;DIFI;M
 - `client/src/host`, `client/src/player`, `client/src/shared`: tela grande, celulares e partes comuns (React + Motion).
 - `RespondaRapido.Tests`: testes das regras. Rode com `dotnet test RespondaRapido.Tests`.
 
-A sala e os jogadores existem apenas enquanto o processo está em execução. Esta versão não retoma uma sessão depois de recarregar a página ou reiniciar o servidor. O anfitrião usa a tela principal como controle e não participa como jogador.
+A sala e os jogadores existem apenas enquanto o processo está em execução. Recarregar a página do celular retoma a sessão; reiniciar o servidor, não. O anfitrião usa a tela principal como controle e não participa como jogador.

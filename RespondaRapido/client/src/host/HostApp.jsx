@@ -4,7 +4,7 @@ import { useGameSocket } from '../shared/hooks.js';
 import { Lobby } from './Lobby.jsx';
 import { QuestionStage } from './QuestionStage.jsx';
 import { Ranking } from './Ranking.jsx';
-import { Podium } from './Podium.jsx';
+import { Finale } from './Finale.jsx';
 import './host.css';
 
 const hello = { type: 'host' };
@@ -31,10 +31,10 @@ export function HostApp() {
   }, [canAdvance, phase]);
 
   const scene = !state ? null
-    : phase === 'Lobby' ? { key: 'lobby', view: <Lobby state={state} joinHost={data.joinHost} onStart={subjects => send({ type: 'start', subjects })} /> }
+    : phase === 'Lobby' ? { key: 'lobby', view: <Lobby state={state} joinHost={data.joinHost} onStart={(subjects, timings) => send({ type: 'start', subjects, timings })} /> }
     : questionPhases.includes(phase) ? { key: `q${state.questionNumber}`, view: <QuestionStage state={state} onAdvance={advance} /> }
     : phase === 'Ranking' ? { key: `r${state.questionNumber}`, view: <Ranking state={state} onAdvance={advance} /> }
-    : { key: 'podium', view: <Podium players={state.players} onRestart={() => send({ type: 'restart' })} /> };
+    : { key: 'finale', view: <Finale players={state.players} onRestart={() => send({ type: 'restart' })} /> };
 
   return (
     <main className="stage" data-phase={phase}>

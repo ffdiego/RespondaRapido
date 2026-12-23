@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using RespondaRapido.Domain;
 using RespondaRapido.Infrastructure;
 var builder = WebApplication.CreateBuilder(args);
@@ -11,8 +12,9 @@ builder.Services.AddSingleton<GameSession>();
 builder.Services.AddHostedService<GameClock>();
 builder.Services.AddHostedService<BrowserLauncher>();
 var app = builder.Build();
+var disconnectSeconds = Math.Clamp(app.Services.GetRequiredService<IOptions<QuizSettings>>().Value.DisconnectSeconds, 3, 120);
 // Sem o timeout, um celular que apaga a tela ou perde o Wi-Fi seguraria a pergunta aberta até o fim do prazo.
-app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(5), KeepAliveTimeout = TimeSpan.FromSeconds(8) });
+app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(disconnectSeconds / 3), KeepAliveTimeout = TimeSpan.FromSeconds(disconnectSeconds * 2 / 3) });
 app.UseDefaultFiles(); app.UseStaticFiles();
 app.MapFallbackToFile("index.html");
 app.MapGet("/api/materias", (IQuestionCatalog catalog) => catalog.Subjects);

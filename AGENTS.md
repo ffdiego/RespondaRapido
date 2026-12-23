@@ -35,7 +35,15 @@ Prefira por .NET 10, C#, ASP.NET Core/WebSockets. Reavalie se essa combinação 
 - Não confie no cliente móvel para informar pontuação, validar prazo ou escolher qual resposta é correta.
 - Evite enviar a resposta correta aos celulares antes de a pergunta ser encerrada, caso a mecânica aprovada tenha respostas secretas.
 - Valide tamanho e formato de nomes, respostas e mensagens recebidas.
-- Planeje reconexão somente depois de definir como identificar um jogador e se a sessão precisa sobreviver a recargas do navegador.
+- O celular é identificado por uma credencial secreta criada pelo servidor e guardada no navegador. Ela nunca vai para a tela grande nem para outros jogadores.
+
+## Decisões já combinadas
+
+- A escada de valores imita o Show do Milhão, inclusive a última pergunta de R$ 1 milhão. Não suavize.
+- Quem cai pode voltar sempre, em qualquer fase; só perde as perguntas que não conseguiu responder.
+- O placar sempre mostra a quantidade de acertos ao lado do dinheiro.
+- Há dois vencedores: mais dinheiro e mais acertos. Hipótese, ainda não confirmada: em empate, todos os empatados vencem.
+- Os tempos são configuráveis na sala e em `appsettings.json`.
 
 ## Decisões que ainda precisam ser combinadas
 
@@ -44,9 +52,9 @@ Antes de fixar a mecânica, alinhe com o usuário:
 - origem e formato do banco de perguntas;
 - alternativas, respostas livres ou ambos;
 - temporizador e comportamento para quem não responde;
-- pontuação, desempates, equipes e quantidade de rodadas;
+- desempates, equipes e quantidade de rodadas;
 - quem escolhe/inicia perguntas e quais controles existem na tela grande;
-- se jogadores podem entrar depois do início;
+- se jogadores novos podem entrar depois do início (hoje, não);
 - se o app será apenas para rede local ou também para partidas pela internet;
 - quais informações aparecem nos celulares antes, durante e depois de cada resposta.
 

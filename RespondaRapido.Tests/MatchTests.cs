@@ -4,7 +4,7 @@ namespace RespondaRapido.Tests;
 
 public class MatchTests
 {
-    private static readonly PhaseTimings Timings = new(TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(6));
+    private static readonly PhaseTimings Timings = new(20, 5, 6);
     private DateTimeOffset now = DateTimeOffset.UnixEpoch;
     private readonly Match match;
 
@@ -21,7 +21,7 @@ public class MatchTests
         foreach (var name in names) Assert.Null(match.Join(name, name));
         Assert.Null(match.Start(["V"], now));
     }
-    private void Wait(TimeSpan span) { now += span; match.Tick(now); }
+    private void Wait(double seconds) { now += TimeSpan.FromSeconds(seconds); match.Tick(now); }
     private void Answer(string id, int option) => Assert.Null(match.Answer(id, option, now));
     private HostPlayerView OnHost(string id) => match.ViewForHost(now).Players.Single(p => p.Id == id);
 
@@ -40,7 +40,7 @@ public class MatchTests
     {
         StartWith("Ana", "Bia");
         Answer("Ana", 2);
-        Wait(Timings.Answer);
+        Wait(Timings.AnswerSeconds);
         Assert.Equal(GamePhase.Suspense, match.Phase);
         Assert.NotNull(match.Answer("Bia", 2, now));
     }
@@ -62,7 +62,7 @@ public class MatchTests
         Assert.Null(phone.Correct);
         Assert.Equal(0, phone.Balance);
 
-        Wait(Timings.Suspense);
+        Wait(Timings.SuspenseSeconds);
         Assert.Equal(2, match.ViewForHost(now).CorrectOption);
         Assert.True(OnHost("Ana").Correct);
         Assert.False(OnHost("Bia").Correct);
@@ -73,7 +73,7 @@ public class MatchTests
     {
         StartWith("Ana", "Bia", "Caio");
         Answer("Ana", 0); Answer("Bia", 1); Answer("Caio", 2);
-        Wait(Timings.Suspense);
+        Wait(Timings.SuspenseSeconds);
         Assert.Equal((2, 0), (OnHost("Caio").PreviousPosition, OnHost("Caio").Position));
         Assert.Equal((0, 1000), (OnHost("Caio").PreviousBalance, OnHost("Caio").Balance));
         // Empatados em zero mantêm a ordem entre si.
@@ -99,10 +99,10 @@ public class MatchTests
         Assert.NotNull(match.Advance(now));
         Answer("Ana", 2);
         Assert.NotNull(match.Advance(now));
-        Wait(Timings.Suspense);
+        Wait(Timings.SuspenseSeconds);
         Assert.Null(match.Advance(now));
         Assert.Equal(GamePhase.Ranking, match.Phase);
-        Wait(TimeSpan.FromHours(1));
+        Wait(3600);
         Assert.Equal(GamePhase.Ranking, match.Phase);
         Assert.Null(match.Advance(now));
         Assert.Equal(GamePhase.QuestionOpen, match.Phase);
@@ -126,7 +126,7 @@ public class MatchTests
         for (var i = 0; i < 16; i++)
         {
             Answer("Ana", 2); Answer("Bia", 2);
-            Wait(Timings.Suspense); Wait(Timings.Reveal);
+            Wait(Timings.SuspenseSeconds); Wait(Timings.RevealSeconds);
             Assert.Null(match.Advance(now));
         }
         Assert.Equal(GamePhase.Finished, match.Phase);
@@ -137,5 +137,62 @@ public class MatchTests
         Assert.Equal(GamePhase.Lobby, match.Phase);
         Assert.Equal(0, Assert.Single(match.Players).Balance);
         Assert.Null(match.Start(["V"], now));
+    }
+
+    [Fact]
+    public void QuemVoltaMantemSaldoEAcertosESoPerdeOQueNaoRespondeu()
+    {
+        StartWith("Ana", "Bia");
+        Answer("Ana", 2); Answer("Bia", 0);
+        Wait(Timings.SuspenseSeconds); Wait(Timings.RevealSeconds);
+        match.Leave("Ana", now);
+        match.Advance(now);
+        Answer("Bia", 2);
+        Assert.Equal(GamePhase.Suspense, match.Phase);
+        Wait(Timings.SuspenseSeconds); Wait(Timings.RevealSeconds);
+
+        Assert.Null(match.Return("Ana", "Ana"));
+        Assert.Equal((true, 1000, 1), (OnHost("Ana").Connected, OnHost("Ana").Balance, OnHost("Ana").CorrectCount));
+        match.Advance(now);
+        Answer("Bia", 2);
+        Assert.Equal(GamePhase.QuestionOpen, match.Phase);
+        Answer("Ana", 2);
+        Assert.Equal(GamePhase.Suspense, match.Phase);
+    }
+
+    [Fact]
+    public void QuemCaiuNaSalaPodeVoltarDepoisDoInicioMasEstranhoNao()
+    {
+        Assert.Null(match.Join("Bia", "Bia"));
+        match.Leave("Bia", now);
+        StartWith("Ana");
+        Assert.NotNull(match.Join("Caio", "Caio"));
+        Assert.Null(match.Return("Bia", "Bia"));
+        Assert.Equal((1, 0), (OnHost("Bia").Position, OnHost("Bia").Balance));
+        Assert.NotNull(match.Return("Outra", "ana"));
+    }
+
+    [Fact]
+    public void MaisAcertosEMaisDinheiroPodemSerPessoasDiferentes()
+    {
+        StartWith("Ana", "Bia");
+        for (var i = 0; i < 16; i++)
+        {
+            Answer("Ana", i < 10 ? 2 : 0); Answer("Bia", i == 15 ? 2 : 0);
+            Wait(Timings.SuspenseSeconds); Wait(Timings.RevealSeconds);
+            match.Advance(now);
+        }
+        var (ana, bia) = (match.ViewForPlayer("Ana", now)!, match.ViewForPlayer("Bia", now)!);
+        Assert.Equal((10, true, 2), (ana.CorrectCount, ana.HasMostCorrect, ana.Rank));
+        Assert.Equal((1, false, 1), (bia.CorrectCount, bia.HasMostCorrect, bia.Rank));
+    }
+
+    [Fact]
+    public void TemposEscolhidosNaSalaValemDentroDosLimites()
+    {
+        Assert.Null(match.Join("Ana", "Ana"));
+        Assert.Null(match.Start(["V"], now, new PhaseTimings(45, 999, 0)));
+        Assert.Equal(45_000, match.ViewForHost(now).RemainingMs);
+        Assert.Equal((30, 1), (match.ViewForHost(now).Timings.SuspenseSeconds, match.ViewForHost(now).Timings.RevealSeconds));
     }
 }

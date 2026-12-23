@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net.WebSockets;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Options;
@@ -15,9 +16,11 @@ public sealed class GameSession(IQuestionCatalog catalog, IPrizeLadder ladder, I
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
     private readonly object gate = new();
-    private readonly Match match = new(catalog.Questions, catalog.Subjects, ladder, scoring, picker, PhaseTimings.From(settings.Value));
+    private readonly Match match = new(catalog.Questions, catalog.Subjects, ladder, scoring, picker, new PhaseTimings(settings.Value.AnswerSeconds, settings.Value.SuspenseSeconds, settings.Value.RevealSeconds));
     private readonly ConcurrentDictionary<WebSocket, SemaphoreSlim> sendLocks = new();
     private readonly Dictionary<string, WebSocket> phones = [];
+    /// <summary>Credencial secreta guardada no celular → jogador. É o que permite voltar depois de cair.</summary>
+    private readonly Dictionary<string, (string Id, string Name)> sessions = [];
     private readonly string? joinHost = string.IsNullOrWhiteSpace(settings.Value.JoinHost) ? LocalNetwork.FindAddress() : settings.Value.JoinHost.Trim();
     private WebSocket? host;
 
@@ -31,7 +34,8 @@ public sealed class GameSession(IQuestionCatalog catalog, IPrizeLadder ladder, I
             switch (ReadString(hello, "type"))
             {
                 case "host": await RunHostAsync(socket, ct); break;
-                case "join": await RunPhoneAsync(socket, ReadString(hello, "name").Trim(), ct); break;
+                case "join": await JoinAsync(socket, ReadString(hello, "name").Trim(), ct); break;
+                case "resume": await ResumeAsync(socket, ReadString(hello, "token"), ct); break;
             }
         }
         // Celular que perde o Wi-Fi ou navegador fechado à força: a conexão termina sem handshake.
@@ -60,7 +64,7 @@ public sealed class GameSession(IQuestionCatalog catalog, IPrizeLadder ladder, I
             await BroadcastAsync();
             await ReadCommandsAsync(socket, message => ReadString(message, "type") switch
             {
-                "start" => match.Start(ReadStringArray(message, "subjects"), Now),
+                "start" => match.Start(ReadStringArray(message, "subjects"), Now, ReadTimings(message)),
                 // Um toque duplo ou atrasado traz a fase antiga e é ignorado, em vez de pular a seguinte.
                 "next" => ReadString(message, "phase") == match.Phase.ToString() ? match.Advance(Now) : null,
                 "restart" => match.Restart(),
@@ -70,20 +74,42 @@ public sealed class GameSession(IQuestionCatalog catalog, IPrizeLadder ladder, I
         finally { lock (gate) host = null; }
     }
 
-    private async Task RunPhoneAsync(WebSocket socket, string name, CancellationToken ct)
+    private async Task JoinAsync(WebSocket socket, string name, CancellationToken ct)
     {
         var min = Math.Clamp(settings.Value.LobbyNameMinLength, 1, 40);
         var max = Math.Clamp(settings.Value.LobbyNameMaxLength, min, 40);
         var id = Guid.NewGuid().ToString("N");
+        var token = RandomNumberGenerator.GetHexString(32, lowercase: true);
         string? error;
         lock (gate)
         {
             if (host is null) error = "A tela do anfitrião ainda não está aberta.";
             else if (name.Length < min || name.Length > max || name.Any(char.IsControl)) error = $"Use um nome entre {min} e {max} caracteres.";
             else error = match.Join(id, name);
-            if (error is null) phones[id] = socket;
+            if (error is null) { phones[id] = socket; sessions[token] = (id, name); }
         }
         if (error is not null) { await RejectAsync(socket, error); return; }
+        await SendAsync(socket, () => new { type = "session", token, name });
+        await RunPhoneAsync(socket, id, ct);
+    }
+
+    private async Task ResumeAsync(WebSocket socket, string token, CancellationToken ct)
+    {
+        string? error;
+        WebSocket? replaced = null;
+        (string Id, string Name) session;
+        lock (gate)
+        {
+            error = sessions.TryGetValue(token, out session) ? match.Return(session.Id, session.Name) : "Essa sala não existe mais. Entre de novo.";
+            if (error is null) { phones.TryGetValue(session.Id, out replaced); phones[session.Id] = socket; }
+        }
+        if (error is not null) { await RejectAsync(socket, error); return; }
+        if (replaced is not null) _ = ReplaceAsync(replaced);
+        await RunPhoneAsync(socket, session.Id, ct);
+    }
+
+    private async Task RunPhoneAsync(WebSocket socket, string id, CancellationToken ct)
+    {
         try
         {
             await BroadcastAsync();
@@ -92,7 +118,8 @@ public sealed class GameSession(IQuestionCatalog catalog, IPrizeLadder ladder, I
         }
         finally
         {
-            lock (gate) { phones.Remove(id); match.Leave(id, Now); }
+            // Se o jogador já voltou por outra conexão, o fim desta não o derruba.
+            lock (gate) if (phones.TryGetValue(id, out var active) && ReferenceEquals(active, socket)) { phones.Remove(id); match.Leave(id, Now); }
             await BroadcastAsync();
         }
     }
@@ -117,6 +144,15 @@ public sealed class GameSession(IQuestionCatalog catalog, IPrizeLadder ladder, I
             foreach (var (id, phone) in phones) sends.Add(SendAsync(phone, () => { lock (gate) return new { type = "state", state = match.ViewForPlayer(id, Now) }; }));
         }
         return Task.WhenAll(sends);
+    }
+
+    /// <summary>Encerra só o lado de envio: o laço de leitura da conexão antiga ainda está ativo e termina sozinho.</summary>
+    private async Task ReplaceAsync(WebSocket socket)
+    {
+        await RejectAsync(socket, "Você continuou o jogo em outra aba ou aparelho.");
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+        try { await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "Substituída", timeout.Token); }
+        catch (Exception ex) when (ex is WebSocketException or OperationCanceledException or ObjectDisposedException or IOException) { logger.LogDebug(ex, "Conexão antiga já encerrada"); }
     }
 
     private Task RejectAsync(WebSocket socket, string message) => SendAsync(socket, () => new { type = "rejected", message });
@@ -166,6 +202,13 @@ public sealed class GameSession(IQuestionCatalog catalog, IPrizeLadder ladder, I
     private static string[] ReadStringArray(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Array
             ? value.EnumerateArray().Take(20).Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString() ?? "").ToArray() : [];
+    private static PhaseTimings? ReadTimings(JsonElement message)
+    {
+        if (!message.TryGetProperty("timings", out var timings) || timings.ValueKind != JsonValueKind.Object) return null;
+        return Read("answerSeconds") is { } answer && Read("suspenseSeconds") is { } suspense && Read("revealSeconds") is { } reveal
+            ? new PhaseTimings(answer, suspense, reveal) : null;
+        double? Read(string name) => timings.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var number) ? number : null;
+    }
     private static int ReadInt(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number) ? number : -1;
 }

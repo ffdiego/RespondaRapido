@@ -1,16 +1,19 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Face } from '../shared/Face.jsx';
-import { letters, money, seatColor } from '../shared/format.js';
+import { hits, letters, money, seatColor } from '../shared/format.js';
 import { useCountdown, useGameSocket } from '../shared/hooks.js';
+import { deviceSession, leaveTab, saveSession, tabSession } from './session.js';
 import './phone.css';
 
 export function PlayerApp() {
   const [name, setName] = useState('');
-  const [hello, setHello] = useState(null);
-  const { data, status, notice, send } = useGameSocket(hello);
+  const [hello, setHello] = useState(() => { const session = tabSession(); return session && { type: 'resume', token: session.token }; });
+  const { data, status, notice, send } = useGameSocket(hello, saveSession);
+  useEffect(() => { if (status === 'rejected') leaveTab(); }, [status]);
   const state = data?.state;
 
-  if (!state) return <Join name={name} setName={setName} busy={status === 'connecting'} error={status === 'closed' ? 'Não foi possível conectar. Confira o Wi-Fi e tente de novo.' : notice} onJoin={() => setHello({ type: 'join', name: name.trim() })} />;
+  if (!state || status === 'rejected') return <Join name={name} setName={setName} busy={status === 'connecting' || status === 'reconnecting'} error={status === 'closed' ? 'Não foi possível conectar. Confira o Wi-Fi e tente de novo.' : notice} onJoin={() => setHello({ type: 'join', name: name.trim() })}
+    onReturn={token => setHello({ type: 'resume', token })} />;
 
   const answering = state.phase === 'QuestionOpen';
   const waiting = state.phase === 'Suspense';
@@ -21,20 +24,22 @@ export function PlayerApp() {
         <i><Face seat={state.seat} /></i><b>{state.name}</b>
         {!['Lobby', 'Ranking', 'Finished'].includes(state.phase) && <span>{money(state.balance)}</span>}
       </header>
-      {status === 'closed' && <p className="lost" role="alert">Conexão perdida. <button onClick={() => location.reload()}>Entrar de novo</button></p>}
+      {status === 'reconnecting' && <p className="lost" role="status">Sem conexão. Voltando ao jogo…</p>}
       {answering || waiting ? <Answer key={state.questionNumber} state={state} waiting={waiting} onAnswer={option => send({ type: 'answer', option })} /> : <Message state={state} />}
     </main>
   );
 }
 
-function Join({ name, setName, busy, error, onJoin }) {
+function Join({ name, setName, busy, error, onJoin, onReturn }) {
+  const saved = deviceSession();
   return (
     <main className="phone">
       <form className="join" onSubmit={event => { event.preventDefault(); onJoin(); }}>
         <h1>Responda <span>Rápido!</span></h1>
+        {saved && <button type="button" className="action" disabled={busy} onClick={() => onReturn(saved.token)}>Voltar como {saved.name}</button>}
         <label htmlFor="nome">Como você quer aparecer na tela?</label>
-        <input id="nome" value={name} maxLength="24" autoComplete="nickname" autoFocus onChange={event => setName(event.target.value)} placeholder="Seu nome" />
-        <button className="action" disabled={busy || name.trim().length < 2}>{busy ? 'Entrando…' : 'Entrar'}</button>
+        <input id="nome" value={name} maxLength="24" autoComplete="nickname" autoFocus={!saved} onChange={event => setName(event.target.value)} placeholder="Seu nome" />
+        <button className="action" data-secondary={saved ? '' : undefined} disabled={busy || name.trim().length < 2}>{busy ? 'Entrando…' : 'Entrar'}</button>
         {error && <p className="error" role="alert">{error}</p>}
       </form>
     </main>
@@ -61,14 +66,20 @@ function Answer({ state, waiting, onAnswer }) {
 }
 
 function Message({ state }) {
-  const { phase, correct, rank, playerCount, balance } = state;
+  const { phase, correct, rank, playerCount, balance, correctCount, hasMostCorrect } = state;
+  const richest = rank === 1 && balance > 0;
+  const score = `${money(balance)} · ${hits(correctCount)}`;
   const view = {
     Lobby: { mood: 'idle', title: 'Você está dentro!', text: 'A partida começa pela tela grande.' },
     Reveal: correct
       ? { mood: 'happy', title: 'Acertou!', text: `+${money(state.prize)}` }
       : { mood: 'sad', title: state.selectedOption === null ? 'Sem resposta' : 'Errou!', text: `Era ${letters[state.correctOption]}: ${state.options?.[state.correctOption]}` },
-    Ranking: { mood: 'idle', title: `${rank}º lugar`, text: `${money(balance)} · ${playerCount} ${playerCount === 1 ? 'jogador' : 'jogadores'}` },
-    Finished: { mood: rank <= 3 ? 'happy' : 'idle', title: rank === 1 ? 'Você venceu!' : `${rank}º lugar`, text: money(balance) },
+    Ranking: { mood: 'idle', title: `${rank}º de ${playerCount}`, text: score },
+    Finished: {
+      mood: richest || hasMostCorrect ? 'happy' : 'idle',
+      title: richest && hasMostCorrect ? 'Você levou tudo!' : richest ? 'Mais dinheiro!' : hasMostCorrect ? 'Mais acertos!' : `${rank}º de ${playerCount}`,
+      text: score,
+    },
   }[phase];
   return (
     <section key={phase} className="message" data-phase={phase}>

@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 
-/** Conexão com o servidor. `hello` é a primeira mensagem; enquanto for nulo, nada é aberto. */
-export function useGameSocket(hello) {
+/**
+ * Conexão com o servidor. `hello` é a primeira mensagem; enquanto for nulo, nada é aberto.
+ * Quando o servidor entrega uma sessão (celulares), a conexão volta sozinha sempre que cair.
+ */
+export function useGameSocket(hello, onSession) {
   const [data, setData] = useState(null);
   const [status, setStatus] = useState('idle');
   const [notice, setNotice] = useState('');
@@ -9,23 +12,54 @@ export function useGameSocket(hello) {
 
   useEffect(() => {
     if (!hello) return;
-    let disposed = false;
-    let rejected = false;
-    const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws`);
-    socket.current = ws;
+    let finished = false;
+    let token = hello.type === 'resume' ? hello.token : null;
+    let retry;
+    let hiddenAt = 0;
     setData(null);
     setNotice('');
     setStatus('connecting');
-    ws.onopen = () => ws.send(JSON.stringify(hello));
-    ws.onmessage = event => {
-      if (disposed) return;
-      const message = JSON.parse(event.data);
-      if (message.type === 'state' && message.state) { setData(message); setStatus('open'); }
-      if (message.type === 'notice') setNotice(message.message);
-      if (message.type === 'rejected') { rejected = true; setNotice(message.message); setStatus('rejected'); }
+
+    function connect() {
+      clearTimeout(retry);
+      const previous = socket.current;
+      const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws`);
+      socket.current = ws;
+      previous?.close();
+      const isCurrent = () => !finished && socket.current === ws;
+      ws.onopen = () => ws.send(JSON.stringify(token ? { type: 'resume', token } : hello));
+      ws.onmessage = event => {
+        if (!isCurrent()) return;
+        const message = JSON.parse(event.data);
+        if (message.type === 'session') { token = message.token; onSession?.({ token, name: message.name }); }
+        if (message.type === 'state' && message.state) { setData(message); setStatus('open'); }
+        if (message.type === 'notice') setNotice(message.message);
+        if (message.type === 'rejected') { finished = true; setNotice(message.message); setStatus('rejected'); }
+      };
+      ws.onclose = () => {
+        if (!isCurrent()) return;
+        if (!token) { setStatus('closed'); return; }
+        setStatus('reconnecting');
+        retry = setTimeout(connect, 1000);
+      };
+    }
+
+    // Ao desbloquear o celular, a conexão antiga pode parecer aberta sem estar: troca por uma nova.
+    const onVisibility = () => {
+      if (document.hidden) { hiddenAt = Date.now(); return; }
+      if (!finished && token && (Date.now() - hiddenAt > 3000 || socket.current.readyState > WebSocket.OPEN)) connect();
     };
-    ws.onclose = () => { if (!disposed && !rejected) setStatus('closed'); };
-    return () => { disposed = true; ws.close(); };
+    const onOnline = () => { if (!finished && token) connect(); };
+    document.addEventListener('visibilitychange', onVisibility);
+    addEventListener('online', onOnline);
+    connect();
+    return () => {
+      finished = true;
+      clearTimeout(retry);
+      document.removeEventListener('visibilitychange', onVisibility);
+      removeEventListener('online', onOnline);
+      socket.current.close();
+    };
   }, [hello]);
 
   const send = message => {

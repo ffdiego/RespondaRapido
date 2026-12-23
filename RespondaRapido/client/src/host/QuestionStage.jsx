@@ -123,7 +123,7 @@ export function QuestionStage({ state, onAdvance }) {
               <span className="desk-name">{player.name}</span>
               <span className="desk-status">
                 {revealed ? (player.correct ? `+${money(state.prize)}` : player.answered ? 'Errou' : 'Não respondeu')
-                  : player.answered ? 'Respondeu!' : !player.connected ? 'Saiu' : phase === 'QuestionOpen' ? 'Pensando…' : 'Não respondeu'}
+                  : player.answered ? 'Respondeu!' : !player.connected ? 'Sem conexão' : phase === 'QuestionOpen' ? 'Pensando…' : 'Não respondeu'}
               </span>
             </motion.li>
           ))}

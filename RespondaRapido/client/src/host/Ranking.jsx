@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { animate, motion } from 'motion/react';
 import { Face } from '../shared/Face.jsx';
-import { money, seatColor } from '../shared/format.js';
+import { hits, money, seatColor } from '../shared/format.js';
 import { useTimeline } from '../shared/hooks.js';
 
 export const rankOf = (players, player, field = 'balance') => players.filter(p => p[field] > player[field]).length + 1;
@@ -32,7 +32,7 @@ export function Ranking({ state, onAdvance }) {
       <header>
         <h1>Placar</h1>
         <p>{last ? 'Depois da última pergunta' : `Pergunta ${state.questionNumber} de ${state.totalQuestions}`}</p>
-        <button className="action small" onClick={onAdvance}>{last ? 'Ver o pódio' : 'Próxima pergunta'}</button>
+        <button className="action small" onClick={onAdvance}>{last ? 'Ver os vencedores' : 'Próxima pergunta'}</button>
       </header>
       <ol className="rows" data-columns={columns} style={{ '--altura': `${100 / perColumn}%`, '--largura': `${100 / columns}%` }}>
         {players.map(player => {
@@ -51,6 +51,7 @@ export function Ranking({ state, onAdvance }) {
                 {counting && !moved && player.balance > player.previousBalance && (
                   <motion.span className="row-gain" initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }}>+{money(player.balance - player.previousBalance)}</motion.span>
                 )}
+                <span className="row-hits">{hits(player.correctCount - (player.correct && !counting ? 1 : 0))}</span>
                 <Balance from={player.previousBalance} to={player.balance} counting={counting} />
               </motion.div>
             </motion.li>
