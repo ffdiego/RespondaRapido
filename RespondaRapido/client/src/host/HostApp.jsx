@@ -1,43 +1,35 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useGameSocket } from '../shared/hooks.js';
+import { Countdown } from './Countdown.jsx';
+import { Finale } from './Finale.jsx';
 import { Lobby } from './Lobby.jsx';
 import { QuestionStage } from './QuestionStage.jsx';
 import { Ranking } from './Ranking.jsx';
-import { Finale } from './Finale.jsx';
+import { useSound } from './useSound.js';
 import './host.css';
 
 const hello = { type: 'host' };
-const questionPhases = ['QuestionOpen', 'Suspense', 'Reveal'];
 
+function sceneOf(state, joinHost) {
+  switch (state?.phase) {
+    case undefined: return null;
+    case 'Lobby': return { key: 'lobby', view: <Lobby state={state} joinHost={joinHost} /> };
+    case 'Countdown': return { key: 'countdown', view: <Countdown state={state} /> };
+    case 'Ranking': return { key: `r${state.questionNumber}`, view: <Ranking state={state} /> };
+    case 'Finished': return { key: 'finale', view: <Finale state={state} /> };
+    default: return { key: `q${state.questionNumber}`, view: <QuestionStage state={state} /> };
+  }
+}
+
+/** A tela grande só mostra: quem comanda é o celular de quem lidera a sala. */
 export function HostApp() {
-  const { data, status, notice, send } = useGameSocket(hello);
-  const state = data?.state;
-  const phase = state?.phase;
-  const canAdvance = phase === 'Reveal' || phase === 'Ranking';
-  // A fase vai junto para um toque atrasado não pular a etapa seguinte.
-  const advance = () => send({ type: 'next', phase });
-
-  useEffect(() => {
-    if (!canAdvance) return;
-    const onKey = event => {
-      if (event.repeat || !['Space', 'ArrowRight', 'PageDown'].includes(event.code)) return;
-      if (event.code === 'Space' && event.target.closest?.('button')) return;
-      event.preventDefault();
-      advance();
-    };
-    addEventListener('keydown', onKey);
-    return () => removeEventListener('keydown', onKey);
-  }, [canAdvance, phase]);
-
-  const scene = !state ? null
-    : phase === 'Lobby' ? { key: 'lobby', view: <Lobby state={state} joinHost={data.joinHost} onStart={(subjects, timings) => send({ type: 'start', subjects, timings })} /> }
-    : questionPhases.includes(phase) ? { key: `q${state.questionNumber}`, view: <QuestionStage state={state} onAdvance={advance} /> }
-    : phase === 'Ranking' ? { key: `r${state.questionNumber}`, view: <Ranking state={state} onAdvance={advance} /> }
-    : { key: 'finale', view: <Finale players={state.players} onRestart={() => send({ type: 'restart' })} /> };
+  const { data, status, notice } = useGameSocket(hello);
+  const soundReady = useSound(data?.state);
+  const scene = sceneOf(data?.state, data?.joinHost);
 
   return (
-    <main className="stage" data-phase={phase}>
+    <main className="stage" data-phase={data?.state.phase}>
       <div className="lights" />
       <AnimatePresence mode="wait">
         {scene && (
@@ -46,13 +38,10 @@ export function HostApp() {
           </motion.div>
         )}
       </AnimatePresence>
-      {(status === 'closed' || status === 'rejected') && (
-        <div className="offline" role="alert">
-          <h1>{status === 'rejected' ? notice : 'A tela perdeu a conexão com o servidor.'}</h1>
-          <button className="action" onClick={() => location.reload()}>Conectar de novo</button>
-        </div>
+      {!soundReady && <p className="sound-hint">Clique em qualquer lugar para ligar o som</p>}
+      {status === 'reconnecting' && (
+        <div className="offline" role="alert"><h1>{notice || 'Sem conexão com o servidor.'}</h1><p>Tentando de novo…</p></div>
       )}
-      {status === 'open' && notice && <p key={notice} className="toast" role="alert">{notice}</p>}
     </main>
   );
 }

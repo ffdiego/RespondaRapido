@@ -7,6 +7,8 @@ html.is-phone:has([data-result='wrong']) { background: #101650; }
 .phone > header i { width: 2.4rem; height: 2.4rem; }
 .phone > header b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .phone > header span { font-weight: 800; color: var(--amarelo); }
+.phone > header .crown { width: 1.7rem; margin-right: auto; }
+.phone > header b:has(+ .crown) { flex: 0 1 auto; }
 .phone .action { min-height: 3.6rem; border-radius: 1rem; background: var(--amarelo); color: var(--tinta); font-size: 1.25rem; font-weight: 800; }
 .phone .action[data-secondary]:not(:disabled) { background: var(--tinta); color: var(--papel); }
 .phone .action:disabled { background: #5764ea; color: var(--suave); }
@@ -39,3 +41,19 @@ html.is-phone:has([data-result='wrong']) { background: #101650; }
 .message h1 { font-size: 2.8rem; line-height: 1; font-weight: 900; }
 .message p { font-size: 1.3rem; font-weight: 600; }
 @keyframes arrive { from { opacity: 0; transform: scale(.6); } }
+
+.leader { flex: 1; display: flex; flex-direction: column; gap: 1.3rem; padding-top: 1.6rem; }
+.leader h1 { font-size: 2.1rem; line-height: 1; font-weight: 900; }
+.leader > .action { margin-top: auto; flex: none; }
+.subjects { display: flex; flex-wrap: wrap; gap: .6rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.subjects legend { margin-bottom: .7rem; padding: 0; font-weight: 600; color: var(--suave); }
+.subjects label { position: relative; padding: .75rem 1.1rem; border: 2px solid #7280ff; border-radius: 99rem; font-weight: 700; color: var(--suave); text-decoration: line-through; }
+.subjects label:has(:checked) { border-color: var(--papel); background: var(--papel); color: var(--tinta); text-decoration: none; }
+.subjects label:has(:focus-visible) { outline: 3px solid var(--amarelo); outline-offset: 3px; }
+.subjects input { position: absolute; opacity: 0; }
+.pace { padding: 0 1rem; border-radius: 1rem; background: var(--tinta); }
+.pace summary { padding: .9rem 0; font-weight: 700; cursor: pointer; }
+.pace div { display: grid; grid-template-columns: 1fr 2.8rem 4rem 2.8rem; align-items: center; padding-bottom: .7rem; font-weight: 600; }
+.pace output { text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pace button { height: 2.8rem; border-radius: .8rem; background: var(--palco); font-size: 1.4rem; font-weight: 800; }
+.pace button:disabled { opacity: .35; }

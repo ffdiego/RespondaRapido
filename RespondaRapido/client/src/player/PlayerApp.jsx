@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Face } from '../shared/Face.jsx';
 import { hits, letters, money, seatColor } from '../shared/format.js';
 import { useCountdown, useGameSocket } from '../shared/hooks.js';
+import { Crown } from '../shared/Crown.jsx';
+import { LeaderLobby } from './LeaderLobby.jsx';
 import { deviceSession, leaveTab, saveSession, tabSession } from './session.js';
 import './phone.css';
 
@@ -21,11 +23,12 @@ export function PlayerApp() {
     <main className="phone" style={{ '--cor': seatColor(state.seat) }} data-dark={waiting || undefined}
       data-result={state.phase === 'Reveal' ? (state.correct ? 'right' : 'wrong') : undefined}>
       <header>
-        <i><Face seat={state.seat} /></i><b>{state.name}</b>
-        {!['Lobby', 'Ranking', 'Finished'].includes(state.phase) && <span>{money(state.balance)}</span>}
+        <i><Face seat={state.seat} /></i><b>{state.name}</b>{state.isLeader && <Crown />}
+        {!['Lobby', 'Countdown', 'Ranking', 'Finished'].includes(state.phase) && <span>{money(state.balance)}</span>}
       </header>
       {status === 'reconnecting' && <p className="lost" role="status">Sem conexão. Voltando ao jogo…</p>}
-      {answering || waiting ? <Answer key={state.questionNumber} state={state} waiting={waiting} onAnswer={option => send({ type: 'answer', option })} /> : <Message state={state} />}
+      {answering || waiting ? <Answer key={state.questionNumber} state={state} waiting={waiting} onAnswer={option => send({ type: 'answer', option })} /> : state.settings ? <LeaderLobby settings={state.settings} playerCount={state.playerCount} notice={notice} send={send} />
+        : <Message state={state} send={send} />}
     </main>
   );
 }
@@ -65,12 +68,22 @@ function Answer({ state, waiting, onAnswer }) {
   );
 }
 
-function Message({ state }) {
+function LeaderAction({ phase, send }) {
+  const [label, message] = {
+    Reveal: ['Ver placar', { type: 'next', phase }],
+    Ranking: ['Pular espera', { type: 'next', phase }],
+    Finished: ['Nova partida', { type: 'restart' }],
+  }[phase] ?? [];
+  return label ? <button className="action" data-secondary={phase === 'Finished' ? undefined : ''} onClick={() => send(message)}>{label}</button> : null;
+}
+
+function Message({ state, send }) {
   const { phase, correct, rank, playerCount, balance, correctCount, hasMostMoney } = state;
   const champion = rank === 1 && correctCount > 0;
   const score = `${hits(correctCount)} · ${money(balance)}`;
   const view = {
-    Lobby: { mood: 'idle', title: 'Você está dentro!', text: 'A partida começa pela tela grande.' },
+    Lobby: { mood: 'idle', title: 'Você está dentro!', text: `${state.leaderName} escolhe os temas e começa o jogo.` },
+    Countdown: { mood: 'happy', title: 'Vai começar!', text: 'Olhe para a tela grande.' },
     Reveal: correct
       ? { mood: 'happy', title: 'Acertou!', text: `+${money(state.prize)}` }
       : { mood: 'sad', title: state.selectedOption === null ? 'Sem resposta' : 'Errou!', text: `Era ${letters[state.correctOption]}: ${state.options?.[state.correctOption]}` },
@@ -82,8 +95,11 @@ function Message({ state }) {
     },
   }[phase];
   return (
-    <section key={phase} className="message" data-phase={phase}>
-      <i><Face seat={state.seat} mood={view.mood} /></i><h1>{view.title}</h1><p>{view.text}</p>
-    </section>
+    <>
+      <section key={phase} className="message" data-phase={phase}>
+        <i><Face seat={state.seat} mood={view.mood} /></i><h1>{view.title}</h1><p>{view.text}</p>
+      </section>
+      {state.isLeader && <LeaderAction phase={phase} send={send} />}
+    </>
   );
 }

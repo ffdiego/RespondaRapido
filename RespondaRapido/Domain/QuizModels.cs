@@ -4,13 +4,15 @@ public sealed record QuizQuestion(int Id, int Number, string Text, string[] Opti
 public sealed record Subject(string Code, string Name);
 
 /// <summary>
-/// Lobby → QuestionOpen → Suspense → Reveal → Ranking → (próxima pergunta ou Finished).
-/// Da primeira pergunta ao final tudo avança sozinho; o anfitrião pode encurtar Reveal e Ranking.
+/// Lobby → Countdown → QuestionOpen → Suspense → Reveal → Ranking → (próxima pergunta ou Finished).
+/// Depois de iniciada, tudo avança sozinho até o final; quem lidera a sala pode encurtar Reveal e Ranking.
 /// </summary>
-public enum GamePhase { Lobby, QuestionOpen, Suspense, Reveal, Ranking, Finished }
+public enum GamePhase { Lobby, Countdown, QuestionOpen, Suspense, Reveal, Ranking, Finished }
 
 public sealed record Player(string Id, string Name, int Seat)
 {
+    /// <summary>Ordem de chegada. Sobrevive a quedas, para que quem entrou primeiro recupere a liderança ao voltar.</summary>
+    public int Arrival { get; init; }
     public bool Connected { get; init; } = true;
     public int? SelectedOption { get; init; }
     public bool? Correct { get; init; }
@@ -28,17 +30,21 @@ public sealed record HostPlayerView(string Id, string Name, int Seat, bool Conne
     int Balance, int PreviousBalance, int CorrectCount, int PreviousCorrectCount,
     int Position, int PreviousPosition, int Rank, int PreviousRank);
 
-public sealed record HostView(GamePhase Phase, IReadOnlyList<HostPlayerView> Players, IReadOnlyList<Subject> Subjects,
-    int QuestionNumber, int TotalQuestions, int Prize, string? Question, string[]? Options, int? RemainingMs, int? CorrectOption, PhaseTimings Timings);
+public sealed record HostView(GamePhase Phase, IReadOnlyList<HostPlayerView> Players, string? LeaderId, IReadOnlyList<Subject> SelectedSubjects,
+    int QuestionNumber, int TotalQuestions, int Prize, string? Question, string[]? Options, int? RemainingMs, int? CorrectOption, double SuspenseSeconds);
+
+/// <summary>O que quem lidera pode ajustar na sala.</summary>
+public sealed record LobbySettings(IReadOnlyList<Subject> Subjects, IReadOnlyCollection<string> SelectedSubjects, PhaseTimings Timings);
 
 /// <summary>O celular recebe apenas os dados do próprio jogador.</summary>
 public sealed record PhoneView(GamePhase Phase, int QuestionNumber, int TotalQuestions, int Prize, string? Question, string[]? Options,
     int? RemainingMs, int? CorrectOption, string Name, int Seat, int? SelectedOption, bool? Correct, int Balance, int CorrectCount, int Rank,
-    bool HasMostMoney, int PlayerCount);
+    bool HasMostMoney, int PlayerCount, bool IsLeader, string? LeaderName, LobbySettings? Settings);
 
 public sealed class QuizSettings
 {
     public const string SectionName = "Quiz";
+    public double CountdownSeconds { get; set; } = 5;
     public int AnswerSeconds { get; set; } = 20;
     public double SuspenseSeconds { get; set; } = 5;
     public double RevealSeconds { get; set; } = 6;
@@ -54,16 +60,18 @@ public sealed class QuizSettings
     public string JoinHost { get; set; } = "";
 }
 
-/// <summary>Duração das fases, em segundos. Sempre dentro dos limites, venha do arquivo ou da tela do anfitrião.</summary>
+/// <summary>Duração das fases, em segundos. Sempre dentro dos limites, venha do arquivo ou do celular de quem lidera.</summary>
 public sealed record PhaseTimings
 {
+    public double CountdownSeconds { get; }
     public double AnswerSeconds { get; }
     public double SuspenseSeconds { get; }
     public double RevealSeconds { get; }
     public double RankingSeconds { get; }
 
-    public PhaseTimings(double answerSeconds, double suspenseSeconds, double revealSeconds, double rankingSeconds)
+    public PhaseTimings(double countdownSeconds, double answerSeconds, double suspenseSeconds, double revealSeconds, double rankingSeconds)
     {
+        CountdownSeconds = Math.Clamp(countdownSeconds, 3, 15);
         AnswerSeconds = Math.Clamp(answerSeconds, 5, 180);
         SuspenseSeconds = Math.Clamp(suspenseSeconds, 0, 30);
         RevealSeconds = Math.Clamp(revealSeconds, 1, 60);

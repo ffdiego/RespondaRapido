@@ -12,7 +12,8 @@ Palco de programa de auditório: cor viva, poucos elementos, tudo legível do fu
 
 - Luzes acesas: azul-cobalto `#2a3be0`. No suspense as luzes apagam: `#080b2e`.
 - Amarelo `#ffd32a` para ação e destaque; verde `#19cf83` e vermelho `#ff5468` só para certo e errado.
-- Cada jogador tem uma cor (identidade) e um rosto (a expressão é o estado: pensando, travado, tenso, feliz, triste).
+- Cada jogador tem uma cor e uma forma (identidade) e um rosto (a expressão é o estado: pensando, travado, tenso, feliz, triste). As formas têm traço de desenho à mão, em `client/src/shared/shapes.js`.
+- Os sons são sintetizados em `client/src/host/sound.js`, sem arquivos de terceiros, e só tocam na tela grande.
 - Tipografia Archivo variável, embutida no projeto: larga nos títulos, condensada em perguntas longas. O jogo não depende de internet.
 - Na tela grande, `1rem` vale 1% da largura de um palco 16:9; use `rem` para tudo escalar junto.
 - Toda animação deriva do estado enviado pelo servidor; a tela grande nunca sabe a resposta certa antes da fase `Reveal`.
@@ -44,7 +45,8 @@ Prefira por .NET 10, C#, ASP.NET Core/WebSockets. Reavalie se essa combinação 
 - A classificação é por acertos; o dinheiro desempata. Empate nos dois divide a posição e pula a seguinte (1, 2, 2, 4).
 - O placar sempre mostra a quantidade de acertos e o dinheiro.
 - O final destaca quem venceu (mais acertos, desempate por dinheiro). Ao lado, com menos destaque, "Jogador mais rico" ou, em empate de dinheiro, "Jogadores mais ricos", com o total.
-- Depois de iniciada, a partida avança sozinha até o final; o anfitrião só pode adiantar.
+- A tela grande só mostra, sem botões. Quem entrou primeiro lidera: escolhe temas e tempos, começa, pula esperas e abre nova partida pelo celular. Se cair, a próxima pessoa assume até a primeira voltar.
+- Uma contagem de 5 segundos antecede a primeira pergunta; daí em diante a partida avança sozinha até o final.
 - Os tempos são configuráveis na sala e em `appsettings.json`.
 
 ## Decisões que ainda precisam ser combinadas

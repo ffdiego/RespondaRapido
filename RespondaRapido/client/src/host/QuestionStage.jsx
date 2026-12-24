@@ -55,7 +55,7 @@ function Timer({ remainingMs }) {
   return <span className="timer" data-urgent={seconds <= 5 || undefined} role="timer"><b key={seconds}>{seconds}</b></span>;
 }
 
-export function QuestionStage({ state, onAdvance }) {
+export function QuestionStage({ state }) {
   const { phase, players, options, correctOption } = state;
   const step = useTimeline([1100, 2000], phase === 'Suspense');
   const revealed = phase === 'Reveal';
@@ -106,7 +106,6 @@ export function QuestionStage({ state, onAdvance }) {
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.p key={text} initial={{ y: '70%', opacity: 0, scale: .8 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: '-70%', opacity: 0 }} transition={jump}>{text}</motion.p>
           </AnimatePresence>
-          {revealed && <button className="action small" onClick={onAdvance}>Ver placar</button>}
         </div>
 
         <ul className="desks" data-rows={rows} style={{ gridTemplateColumns: `repeat(${Math.ceil(players.length / rows)}, minmax(0, 14rem))` }}>

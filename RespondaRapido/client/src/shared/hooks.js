@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 
 /**
  * Conexão com o servidor. `hello` é a primeira mensagem; enquanto for nulo, nada é aberto.
- * Quando o servidor entrega uma sessão (celulares), a conexão volta sozinha sempre que cair.
+ * A conexão volta sozinha sempre que cair: a da tela grande, sempre; a de um celular, depois que o
+ * servidor lhe entrega uma sessão.
  */
 export function useGameSocket(hello, onSession) {
   const [data, setData] = useState(null);
@@ -13,6 +14,7 @@ export function useGameSocket(hello, onSession) {
   useEffect(() => {
     if (!hello) return;
     let finished = false;
+    const isHost = hello.type === 'host';
     let token = hello.type === 'resume' ? hello.token : null;
     let retry;
     let hiddenAt = 0;
@@ -32,13 +34,14 @@ export function useGameSocket(hello, onSession) {
         if (!isCurrent()) return;
         const message = JSON.parse(event.data);
         if (message.type === 'session') { token = message.token; onSession?.({ token, name: message.name }); }
-        if (message.type === 'state' && message.state) { setData(message); setStatus('open'); }
+        if (message.type === 'state' && message.state) { setNotice(''); setData(message); setStatus('open'); }
         if (message.type === 'notice') setNotice(message.message);
-        if (message.type === 'rejected') { finished = true; setNotice(message.message); setStatus('rejected'); }
+        if (message.type === 'rejected' && isHost) setNotice(message.message);
+        else if (message.type === 'rejected') { finished = true; setNotice(message.message); setStatus('rejected'); }
       };
       ws.onclose = () => {
         if (!isCurrent()) return;
-        if (!token) { setStatus('closed'); return; }
+        if (!token && !isHost) { setStatus('closed'); return; }
         setStatus('reconnecting');
         retry = setTimeout(connect, 1000);
       };

@@ -22,6 +22,10 @@ button:disabled { cursor: not-allowed; }
 :focus-visible { outline: 3px solid var(--amarelo); outline-offset: 3px; }
 
 .face { display: block; width: 100%; height: 100%; overflow: visible; }
+/* Os dois contornos se alternam, como traço refeito a cada quadro. */
+.face-line { animation: redraw .7s steps(1) infinite; }
+.face-line + .face-line { animation-delay: -.35s; }
+@keyframes redraw { 50% { visibility: hidden; } }
 .face-thinking .face-eyes { animation: look 3.2s infinite; }
 .face-tense { animation: tremble .16s linear infinite; }
 .face-idle .face-eyes { animation: blink 4s infinite; transform-origin: 20px 17px; }

@@ -1,6 +1,6 @@
 # Responda Rápido
 
-Jogo de perguntas para uma tela anfitriã e celulares conectados à mesma rede local. A tela anfitriã abre a sala, escolhe as matérias e inicia a partida; jogadores entram antes do início pelo link mostrado na tela.
+Jogo de perguntas para uma tela anfitriã e celulares conectados à mesma rede local. A tela anfitriã só mostra o jogo, sem botões. Os jogadores entram pelo QR code, e quem entra primeiro lidera a sala: escolhe os temas e começa a partida pelo celular.
 
 ## Requisitos
 
@@ -42,24 +42,32 @@ Abra `http://localhost:5078` na tela grande e use o endereço `http://IP_DO_COMP
 
 ## Como a partida anda
 
-1. **Sala**: os jogadores entram pelo QR code; o anfitrião escolhe as matérias e começa.
-2. **Pergunta**: cada jogador acende na tela quando responde. Fecha quando todos os conectados respondem ou quando o tempo acaba.
-3. **Suspense**: as luzes apagam, os rostos voam para a alternativa que cada um escolheu e o refletor passeia entre elas. O servidor ainda não enviou a resposta certa a ninguém.
-4. **Revelação**: a resposta certa acende e a tela mostra quem acertou.
-5. **Placar**: começa na ordem anterior, soma os prêmios e reposiciona os jogadores. Depois segue sozinho para a próxima pergunta.
+1. **Sala**: os jogadores entram pelo QR code; quem entrou primeiro (com a coroa) escolhe os temas e começa.
+2. **Contagem**: 5, 4, 3, 2, 1.
+3. **Pergunta**: cada jogador acende na tela quando responde. Fecha quando todos os conectados respondem ou quando o tempo acaba.
+4. **Suspense**: as luzes apagam, os rostos voam para a alternativa que cada um escolheu e o refletor passeia entre elas. O servidor ainda não enviou a resposta certa a ninguém.
+5. **Revelação**: a resposta certa acende e a tela mostra quem acertou.
+6. **Placar**: começa na ordem anterior, soma os prêmios e reposiciona os jogadores. Depois segue sozinho para a próxima pergunta.
 
-Na revelação e no placar, o botão da tela, `Espaço`, `→` ou `Page Down` (controle de apresentação) avançam antes da hora. Depois da 16ª pergunta vem a tela dos vencedores, e "Nova partida" volta à sala com quem continua conectado.
+Na revelação e no placar, quem lidera pode pular a espera pelo celular. Depois da 16ª pergunta vem a tela dos vencedores, e "Nova partida", também no celular de quem lidera, volta à sala com quem continua conectado.
+
+Se quem lidera cair, a próxima pessoa que entrou assume até a primeira voltar.
 
 A classificação é por quantidade de acertos, e o dinheiro desempata. Quem empata nos dois divide a posição e a seguinte é pulada (1º, 2º, 2º, 4º). No final, a tela destaca quem venceu e mostra ao lado, em segundo plano, o jogador mais rico (ou os jogadores, se empatarem em dinheiro) e o total que fez.
 
 Quem perde a conexão pode voltar sempre, com o mesmo saldo e os mesmos acertos, e só perde as perguntas que não conseguiu responder. O celular tenta voltar sozinho; numa aba nova, aparece o botão "Voltar como…". Enquanto a pessoa está fora, a partida não espera por ela. A sessão vale enquanto o servidor estiver em execução.
 
+## Som
+
+Os efeitos são sintetizados pelo próprio navegador (`client/src/host/sound.js`), sem arquivos nem licenças de terceiros. Só a tela grande toca som. Se o navegador bloquear o áudio, a tela pede um clique em qualquer lugar. Para nunca precisar dele, permita som automático para o endereço do jogo nas configurações do site, no navegador.
+
 ## Configuração
 
-O anfitrião ajusta os tempos de resposta, suspense, resposta certa e placar na sala, em "Tempos"; o ajuste vale até o servidor fechar. Os valores iniciais vêm do arquivo de configuração.
+Quem lidera ajusta os tempos na sala, em "Tempos"; o ajuste vale até o servidor fechar. Os valores iniciais vêm do arquivo de configuração.
 
 As opções ficam na seção `Quiz` de `RespondaRapido/appsettings.json` e podem ser definidas por variáveis de ambiente `Quiz__...`.
 
+- `Quiz__CountdownSeconds`: contagem antes da primeira pergunta (padrão 5).
 - `Quiz__AnswerSeconds`: duração da pergunta (padrão 20 segundos).
 - `Quiz__SuspenseSeconds`: duração do suspense entre a última resposta e a revelação (padrão 5).
 - `Quiz__RevealSeconds`: quanto tempo a resposta certa fica na tela antes do placar (padrão 6).
@@ -82,4 +90,4 @@ O CSV usa `;` e as colunas `NUMERO;PERGUNTA;RESP1;RESP2;RESP3;RESP4;CERTA;DIFI;M
 - `client/src/host`, `client/src/player`, `client/src/shared`: tela grande, celulares e partes comuns (React + Motion).
 - `RespondaRapido.Tests`: testes das regras. Rode com `dotnet test RespondaRapido.Tests`.
 
-A sala e os jogadores existem apenas enquanto o processo está em execução. Recarregar a página do celular retoma a sessão; reiniciar o servidor, não. O anfitrião usa a tela principal como controle e não participa como jogador.
+A sala e os jogadores existem apenas enquanto o processo está em execução. Recarregar a página do celular retoma a sessão; reiniciar o servidor, não.

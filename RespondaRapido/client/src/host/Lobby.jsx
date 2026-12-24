@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { QRCodeSVG } from 'qrcode.react';
-import { Pace } from './Pace.jsx';
+import { Crown } from '../shared/Crown.jsx';
 import { Face } from '../shared/Face.jsx';
 
 function joinAddress(joinHost) {
@@ -10,13 +10,10 @@ function joinAddress(joinHost) {
   return `${location.protocol}//${hostname}${location.port ? `:${location.port}` : ''}/jogar`;
 }
 
-export function Lobby({ state, joinHost, onStart }) {
-  const [excluded, setExcluded] = useState([]);
-  const [timings, setTimings] = useState(state.timings);
+export function Lobby({ state, joinHost }) {
   const url = joinAddress(joinHost);
-  const chosen = state.subjects.map(s => s.code).filter(code => !excluded.includes(code));
-  const toggle = code => setExcluded(list => list.includes(code) ? list.filter(c => c !== code) : [...list, code]);
-  const { players } = state;
+  const { players, leaderId, selectedSubjects } = state;
+  const leader = players.find(p => p.id === leaderId);
 
   return (
     <div className="lobby">
@@ -32,26 +29,23 @@ export function Lobby({ state, joinHost, onStart }) {
             {players.map(player => (
               <motion.li key={player.id} layout initial={{ scale: 0, y: 60, rotate: -25 }} animate={{ scale: 1, y: 0, rotate: 0 }} exit={{ scale: 0, opacity: 0 }}
                 transition={{ type: 'spring', stiffness: 320, damping: 16 }}>
-                <Face seat={player.seat} /><b>{player.name}</b>
+                <span className="arrival-face"><Face seat={player.seat} />{player.id === leaderId && <Crown />}</span><b>{player.name}</b>
               </motion.li>
             ))}
           </AnimatePresence>
-          {players.length === 0 && <li className="nobody">Quem chega primeiro?</li>}
+          {players.length === 0 && <li className="nobody">Quem entrar primeiro escolhe os temas</li>}
         </ul>
-        <fieldset className="subjects">
-          <legend>Matérias</legend>
-          {state.subjects.map(subject => (
-            <label key={subject.code}>
-              <input type="checkbox" checked={!excluded.includes(subject.code)} onChange={() => toggle(subject.code)} />{subject.name}
-            </label>
-          ))}
-        </fieldset>
-        <div className="launch">
-          <button className="action" disabled={!players.length || !chosen.length} onClick={() => onStart(chosen, timings)}>
-            {!players.length ? 'Esperando jogadores' : !chosen.length ? 'Escolha uma matéria' : `Começar com ${players.length} ${players.length === 1 ? 'jogador' : 'jogadores'}`}
-          </button>
-          <Pace timings={timings} onChange={setTimings} />
+        <div className="themes">
+          <h2>Temas</h2>
+          <ul>
+            <AnimatePresence mode="popLayout">
+              {selectedSubjects.map(subject => (
+                <motion.li key={subject.code} layout initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={{ type: 'spring', stiffness: 400, damping: 22 }}>{subject.name}</motion.li>
+              ))}
+            </AnimatePresence>
+          </ul>
         </div>
+        {leader && <p className="leader-note"><b>{leader.name}</b> escolhe os temas e começa o jogo pelo celular</p>}
       </section>
     </div>
   );

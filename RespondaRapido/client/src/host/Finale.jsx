@@ -30,7 +30,9 @@ function Winner({ prize, title, winners, height, delay, children }) {
 }
 
 /** Quem venceu é o destaque e entra por último; o mais rico é um prêmio à parte, ao lado. */
-export function Finale({ players, onRestart }) {
+export function Finale({ state }) {
+  const { players, leaderId } = state;
+  const leader = players.find(p => p.id === leaderId);
   const ordered = [...players].sort((a, b) => a.position - b.position);
   const champions = ordered.filter(p => p.rank === 1 && p.correctCount > 0);
   const fortune = Math.max(0, ...players.map(p => p.balance));
@@ -51,7 +53,7 @@ export function Finale({ players, onRestart }) {
         <ol className="rest" data-crowded={ordered.length > 9 || undefined}>
           {ordered.map(p => <li key={p.id}><span>{p.rank}º</span><i><Face seat={p.seat} /></i><b>{p.name}</b><em>{money(p.balance)}</em><em>{hits(p.correctCount)}</em></li>)}
         </ol>
-        <button className="action" onClick={onRestart}>Nova partida</button>
+        {leader && <p className="leader-note"><b>{leader.name}</b> pode começar outra partida pelo celular</p>}
       </motion.aside>
     </div>
   );

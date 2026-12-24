@@ -1,5 +1,6 @@
 import React from 'react';
 import { seatColor } from './format.js';
+import { drawingOf } from './shapes.js';
 
 const ink = { stroke: '#0b0f3a', strokeWidth: 2.6, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' };
 const mouths = {
@@ -22,13 +23,17 @@ const eyes = {
   offline: <path d="M11 18h6M23 18h6" {...ink} />,
 };
 
-/** Rosto do jogador: a cor é a identidade, a expressão é o estado. */
+/** Personagem do jogador: cor e forma são a identidade, a expressão é o estado. */
 export function Face({ seat, mood = 'idle' }) {
+  const { fill, lines, face } = drawingOf(seat);
   return (
-    <svg className={`face face-${mood}`} viewBox="0 0 40 40" aria-hidden="true">
-      <circle cx="20" cy="20" r="19" fill={mood === 'offline' ? '#8c93c4' : seatColor(seat)} />
-      <g className="face-eyes" fill="#0b0f3a">{eyes[mood]}</g>
-      {mouths[mood]}
+    <svg className={`face face-${mood}`} viewBox="-1 -1 42 42" aria-hidden="true">
+      <path d={fill} fill={mood === 'offline' ? '#8c93c4' : seatColor(seat)} />
+      {lines.map((line, i) => <path key={i} className="face-line" d={line} fill="none" stroke="#0b0f3a" strokeWidth="1.7" strokeLinejoin="round" />)}
+      <g transform={face}>
+        <g className="face-eyes" fill="#0b0f3a">{eyes[mood]}</g>
+        {mouths[mood]}
+      </g>
     </svg>
   );
 }

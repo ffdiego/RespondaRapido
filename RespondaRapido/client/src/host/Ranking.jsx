@@ -1,8 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { animate, motion } from 'motion/react';
 import { Face } from '../shared/Face.jsx';
 import { hits, money, seatColor } from '../shared/format.js';
-import { useTimeline } from '../shared/hooks.js';
+import { useCountdown, useTimeline } from '../shared/hooks.js';
 
 function Balance({ from, to, counting }) {
   const element = useRef(null);
@@ -14,11 +14,15 @@ function Balance({ from, to, counting }) {
   return <span className="row-balance" ref={element} />;
 }
 
+function Upcoming({ remainingMs, last }) {
+  const seconds = useCountdown(remainingMs);
+  return <p className="upcoming">{last ? 'Resultado final' : 'Próxima pergunta'} em <b>{seconds}</b></p>;
+}
+
 /** Começa na ordem anterior, soma os prêmios e só então leva cada um ao novo lugar. */
-export function Ranking({ state, onAdvance }) {
+export function Ranking({ state }) {
   const { players } = state;
   const step = useTimeline([900, 2400]);
-  const [duration] = useState(state.remainingMs);
   const counting = step >= 1;
   const moved = step >= 2;
   const columns = players.length <= 8 ? 1 : players.length <= 20 ? 2 : 3;
@@ -33,7 +37,7 @@ export function Ranking({ state, onAdvance }) {
       <header>
         <h1>Placar</h1>
         <p>{last ? 'Depois da última pergunta' : `Pergunta ${state.questionNumber} de ${state.totalQuestions}`}</p>
-        <button className="action small timed" style={{ '--duracao': `${duration}ms` }} onClick={onAdvance}>{last ? 'Ver os vencedores' : 'Próxima pergunta'}</button>
+        <Upcoming remainingMs={state.remainingMs} last={last} />
       </header>
       <ol className="rows" data-columns={columns} style={{ '--altura': `${100 / perColumn}%`, '--largura': `${100 / columns}%` }}>
         {players.map(player => {
