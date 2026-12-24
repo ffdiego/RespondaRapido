@@ -6,3 +6,4 @@ RespondaRapido/wwwroot/assets/
 RespondaRapido/wwwroot/index.html
 .dotnet/
 .nuget/
+.env

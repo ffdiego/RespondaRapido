@@ -4,8 +4,7 @@ Jogo de perguntas para uma tela anfitriã e celulares conectados à mesma rede l
 
 ## Requisitos
 
-- .NET SDK 10
-- Node.js 20 ou mais recente
+- .NET SDK 10 e Node.js 20 ou mais recente, ou só o Docker
 - Celulares e computador anfitrião na mesma rede local
 
 ## Jogar
@@ -23,14 +22,34 @@ Para usar outra porta: `dotnet run --urls http://0.0.0.0:7000`. O navegador e o 
 
 ### Por SSH
 
-O terminal mostra o endereço para abrir na tela grande. Para o jogo continuar rodando se a conexão cair, use o `tmux`:
+O terminal mostra o endereço para abrir na tela grande. Para o jogo continuar rodando se a conexão cair, use o Zellij (ou o `tmux`), ou suba pelo Docker:
 
 ```bash
-tmux new -A -s jogo   # abre ou retoma a sessão
+zellij attach --create jogo   # abre ou retoma a sessão
 dotnet run
 ```
 
-Para sair e deixar rodando: `Ctrl+B`, depois `D`.
+Para sair e deixar rodando: `Ctrl+O`, depois `D`.
+
+## Docker
+
+Não precisa de .NET nem de Node na máquina. Na raiz do repositório:
+
+```bash
+docker compose up -d --build   # sobe; repita depois de um git pull para atualizar
+docker compose logs -f         # acompanha
+docker compose down            # para
+```
+
+O jogo fica rodando em segundo plano e volta sozinho se a máquina reiniciar (desde que o Docker inicie com ela).
+
+Na tela grande, abra `http://IP-DA-MAQUINA:5078`. **Não use `localhost`**: de dentro do contêiner não dá para descobrir o IP da máquina, e o QR code sairia errado. Se precisar abrir por `localhost`, informe o IP:
+
+```bash
+IP=192.168.0.10 docker compose up -d --build
+```
+
+Para usar outra porta: `PORTA=7000 docker compose up -d --build`. Para não digitar sempre, grave `IP=...` e `PORTA=...` em um arquivo `.env` ao lado do `compose.yaml`. As outras opções de [Configuração](#configuração) vão em `environment`, no `compose.yaml`.
 
 ## Desenvolvimento
 

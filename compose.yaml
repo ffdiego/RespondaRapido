@@ -1,0 +1,10 @@
+services:
+  jogo:
+    build: .
+    image: responda-rapido
+    restart: unless-stopped
+    ports:
+      - "${PORTA:-5078}:5078"
+    environment:
+      # Só é preciso quando a tela grande é aberta por localhost: de dentro do contêiner não dá para descobrir o IP da máquina.
+      Quiz__JoinHost: ${IP:-}
