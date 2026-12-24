@@ -46,9 +46,9 @@ Abra `http://localhost:5078` na tela grande e use o endereço `http://IP_DO_COMP
 2. **Pergunta**: cada jogador acende na tela quando responde. Fecha quando todos os conectados respondem ou quando o tempo acaba.
 3. **Suspense**: as luzes apagam, os rostos voam para a alternativa que cada um escolheu e o refletor passeia entre elas. O servidor ainda não enviou a resposta certa a ninguém.
 4. **Revelação**: a resposta certa acende e a tela mostra quem acertou.
-5. **Placar**: começa na ordem anterior, soma os prêmios e reposiciona os jogadores. Espera o anfitrião.
+5. **Placar**: começa na ordem anterior, soma os prêmios e reposiciona os jogadores. Depois segue sozinho para a próxima pergunta.
 
-Na revelação e no placar, o botão da tela, `Espaço`, `→` ou `Page Down` (controle de apresentação) avançam. Depois da 16ª pergunta vem a tela dos vencedores, e "Nova partida" volta à sala com quem continua conectado.
+Na revelação e no placar, o botão da tela, `Espaço`, `→` ou `Page Down` (controle de apresentação) avançam antes da hora. Depois da 16ª pergunta vem a tela dos vencedores, e "Nova partida" volta à sala com quem continua conectado.
 
 A classificação é por quantidade de acertos, e o dinheiro desempata. Quem empata nos dois divide a posição e a seguinte é pulada (1º, 2º, 2º, 4º). No final, a tela destaca quem venceu e mostra ao lado, em segundo plano, o jogador mais rico (ou os jogadores, se empatarem em dinheiro) e o total que fez.
 
@@ -56,13 +56,14 @@ Quem perde a conexão pode voltar sempre, com o mesmo saldo e os mesmos acertos,
 
 ## Configuração
 
-O anfitrião ajusta os tempos de resposta, suspense e resposta certa na sala, em "Tempos"; o ajuste vale até o servidor fechar. Os valores iniciais vêm do arquivo de configuração.
+O anfitrião ajusta os tempos de resposta, suspense, resposta certa e placar na sala, em "Tempos"; o ajuste vale até o servidor fechar. Os valores iniciais vêm do arquivo de configuração.
 
 As opções ficam na seção `Quiz` de `RespondaRapido/appsettings.json` e podem ser definidas por variáveis de ambiente `Quiz__...`.
 
 - `Quiz__AnswerSeconds`: duração da pergunta (padrão 20 segundos).
 - `Quiz__SuspenseSeconds`: duração do suspense entre a última resposta e a revelação (padrão 5).
 - `Quiz__RevealSeconds`: quanto tempo a resposta certa fica na tela antes do placar (padrão 6).
+- `Quiz__RankingSeconds`: quanto tempo o placar fica na tela antes da próxima pergunta (padrão 8, mínimo 5).
 - `Quiz__JoinHost`: IP ou nome usado no link e no QR code dos celulares. Vazio, o servidor detecta o endereço da rede local; preencha se ele escolher a interface errada (VPN, WSL etc.).
 - `Quiz__DisconnectSeconds`: quanto tempo um celular pode ficar sem dar sinal antes de a pergunta deixar de esperar por ele (padrão 12).
 - `Quiz__QuestionsFile`: caminho do CSV (padrão `perguntas.csv`, relativo ao diretório do servidor).

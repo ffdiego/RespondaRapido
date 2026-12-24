@@ -16,7 +16,7 @@ public sealed class GameSession(IQuestionCatalog catalog, IPrizeLadder ladder, I
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
     private readonly object gate = new();
-    private readonly Match match = new(catalog.Questions, catalog.Subjects, ladder, scoring, picker, new PhaseTimings(settings.Value.AnswerSeconds, settings.Value.SuspenseSeconds, settings.Value.RevealSeconds));
+    private readonly Match match = new(catalog.Questions, catalog.Subjects, ladder, scoring, picker, new PhaseTimings(settings.Value.AnswerSeconds, settings.Value.SuspenseSeconds, settings.Value.RevealSeconds, settings.Value.RankingSeconds));
     private readonly ConcurrentDictionary<WebSocket, SemaphoreSlim> sendLocks = new();
     private readonly Dictionary<string, WebSocket> phones = [];
     /// <summary>Credencial secreta guardada no celular → jogador. É o que permite voltar depois de cair.</summary>
@@ -205,8 +205,8 @@ public sealed class GameSession(IQuestionCatalog catalog, IPrizeLadder ladder, I
     private static PhaseTimings? ReadTimings(JsonElement message)
     {
         if (!message.TryGetProperty("timings", out var timings) || timings.ValueKind != JsonValueKind.Object) return null;
-        return Read("answerSeconds") is { } answer && Read("suspenseSeconds") is { } suspense && Read("revealSeconds") is { } reveal
-            ? new PhaseTimings(answer, suspense, reveal) : null;
+        return Read("answerSeconds") is { } answer && Read("suspenseSeconds") is { } suspense && Read("revealSeconds") is { } reveal && Read("rankingSeconds") is { } ranking
+            ? new PhaseTimings(answer, suspense, reveal, ranking) : null;
         double? Read(string name) => timings.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var number) ? number : null;
     }
     private static int ReadInt(JsonElement element, string name) =>

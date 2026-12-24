@@ -5,7 +5,7 @@ public sealed record Subject(string Code, string Name);
 
 /// <summary>
 /// Lobby → QuestionOpen → Suspense → Reveal → Ranking → (próxima pergunta ou Finished).
-/// QuestionOpen, Suspense e Reveal avançam sozinhas; Ranking espera o anfitrião.
+/// Da primeira pergunta ao final tudo avança sozinho; o anfitrião pode encurtar Reveal e Ranking.
 /// </summary>
 public enum GamePhase { Lobby, QuestionOpen, Suspense, Reveal, Ranking, Finished }
 
@@ -42,6 +42,7 @@ public sealed class QuizSettings
     public int AnswerSeconds { get; set; } = 20;
     public double SuspenseSeconds { get; set; } = 5;
     public double RevealSeconds { get; set; } = 6;
+    public double RankingSeconds { get; set; } = 8;
     /// <summary>Quanto tempo um celular pode ficar mudo antes de a partida deixar de esperar por ele.</summary>
     public double DisconnectSeconds { get; set; } = 12;
     public string QuestionsFile { get; set; } = "perguntas.csv";
@@ -59,11 +60,14 @@ public sealed record PhaseTimings
     public double AnswerSeconds { get; }
     public double SuspenseSeconds { get; }
     public double RevealSeconds { get; }
+    public double RankingSeconds { get; }
 
-    public PhaseTimings(double answerSeconds, double suspenseSeconds, double revealSeconds)
+    public PhaseTimings(double answerSeconds, double suspenseSeconds, double revealSeconds, double rankingSeconds)
     {
         AnswerSeconds = Math.Clamp(answerSeconds, 5, 180);
         SuspenseSeconds = Math.Clamp(suspenseSeconds, 0, 30);
         RevealSeconds = Math.Clamp(revealSeconds, 1, 60);
+        // Menos que isso cortaria a animação das trocas de posição.
+        RankingSeconds = Math.Clamp(rankingSeconds, 5, 60);
     }
 }

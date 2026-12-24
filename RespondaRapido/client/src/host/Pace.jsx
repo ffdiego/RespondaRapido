@@ -4,6 +4,7 @@ const steps = [
   { field: 'answerSeconds', label: 'Responder', step: 5, min: 5, max: 180 },
   { field: 'suspenseSeconds', label: 'Suspense', step: 1, min: 0, max: 30 },
   { field: 'revealSeconds', label: 'Resposta certa', step: 1, min: 1, max: 60 },
+  { field: 'rankingSeconds', label: 'Placar', step: 1, min: 5, max: 60 },
 ];
 
 /** Tempos da próxima partida. Começa com os do servidor, que também confere os limites. */

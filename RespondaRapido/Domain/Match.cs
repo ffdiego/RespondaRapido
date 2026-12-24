@@ -100,7 +100,7 @@ public sealed class Match(IReadOnlyList<QuizQuestion> questions, IReadOnlyList<S
         switch (Phase)
         {
             case GamePhase.Reveal:
-                Enter(GamePhase.Ranking, null);
+                ShowRanking(now);
                 return null;
             case GamePhase.Ranking when questionIndex + 1 >= ladder.TotalQuestions:
                 current = null;
@@ -138,7 +138,10 @@ public sealed class Match(IReadOnlyList<QuizQuestion> questions, IReadOnlyList<S
         {
             case GamePhase.QuestionOpen: Enter(GamePhase.Suspense, now + Seconds(timings.SuspenseSeconds)); break;
             case GamePhase.Suspense: Score(); Enter(GamePhase.Reveal, now + Seconds(timings.RevealSeconds)); break;
-            case GamePhase.Reveal: Enter(GamePhase.Ranking, null); break;
+            case GamePhase.Reveal: ShowRanking(now); break;
+            // Sem ninguém conectado, espera alguém voltar em vez de gastar as perguntas.
+            case GamePhase.Ranking when players.Values.Any(p => p.Connected): Advance(now); break;
+            default: return false;
         }
         return true;
     }
@@ -168,10 +171,12 @@ public sealed class Match(IReadOnlyList<QuizQuestion> questions, IReadOnlyList<S
 
     private int CurrentPrize => questionIndex < 0 ? 0 : ladder.GetPrize(questionIndex);
 
-    private int? RemainingMs(DateTimeOffset now) => Phase == GamePhase.QuestionOpen && phaseEndsAt is { } end
+    private int? RemainingMs(DateTimeOffset now) => Phase is GamePhase.QuestionOpen or GamePhase.Ranking && phaseEndsAt is { } end
         ? (int)Math.Max(0, (end - now).TotalMilliseconds) : null;
 
     private void Enter(GamePhase phase, DateTimeOffset? endsAt) { Phase = phase; phaseEndsAt = endsAt; }
+
+    private void ShowRanking(DateTimeOffset now) => Enter(GamePhase.Ranking, now + Seconds(timings.RankingSeconds));
 
     private void OpenQuestion(DateTimeOffset now)
     {

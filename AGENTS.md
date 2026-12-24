@@ -44,6 +44,7 @@ Prefira por .NET 10, C#, ASP.NET Core/WebSockets. Reavalie se essa combinação 
 - A classificação é por acertos; o dinheiro desempata. Empate nos dois divide a posição e pula a seguinte (1, 2, 2, 4).
 - O placar sempre mostra a quantidade de acertos e o dinheiro.
 - O final destaca quem venceu (mais acertos, desempate por dinheiro). Ao lado, com menos destaque, "Jogador mais rico" ou, em empate de dinheiro, "Jogadores mais ricos", com o total.
+- Depois de iniciada, a partida avança sozinha até o final; o anfitrião só pode adiantar.
 - Os tempos são configuráveis na sala e em `appsettings.json`.
 
 ## Decisões que ainda precisam ser combinadas
@@ -54,7 +55,6 @@ Antes de fixar a mecânica, alinhe com o usuário:
 - alternativas, respostas livres ou ambos;
 - temporizador e comportamento para quem não responde;
 - equipes e quantidade de rodadas;
-- quem escolhe/inicia perguntas e quais controles existem na tela grande;
 - se jogadores novos podem entrar depois do início (hoje, não);
 - se o app será apenas para rede local ou também para partidas pela internet;
 - quais informações aparecem nos celulares antes, durante e depois de cada resposta.

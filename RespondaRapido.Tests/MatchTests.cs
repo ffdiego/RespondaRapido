@@ -4,7 +4,7 @@ namespace RespondaRapido.Tests;
 
 public class MatchTests
 {
-    private static readonly PhaseTimings Timings = new(20, 5, 6);
+    private static readonly PhaseTimings Timings = new(20, 5, 6, 8);
     private DateTimeOffset now = DateTimeOffset.UnixEpoch;
     private readonly Match match;
 
@@ -102,11 +102,41 @@ public class MatchTests
         Wait(Timings.SuspenseSeconds);
         Assert.Null(match.Advance(now));
         Assert.Equal(GamePhase.Ranking, match.Phase);
-        Wait(3600);
-        Assert.Equal(GamePhase.Ranking, match.Phase);
         Assert.Null(match.Advance(now));
         Assert.Equal(GamePhase.QuestionOpen, match.Phase);
         Assert.False(OnHost("Ana").Answered);
+    }
+
+    [Fact]
+    public void PartidaVaiAteOFinalSemOAnfitriaoTocarEmNada()
+    {
+        StartWith("Ana");
+        for (var i = 1; i <= 16; i++)
+        {
+            Assert.Equal((GamePhase.QuestionOpen, i), (match.Phase, match.ViewForHost(now).QuestionNumber));
+            Answer("Ana", 2);
+            Wait(Timings.SuspenseSeconds); Wait(Timings.RevealSeconds);
+            Assert.Equal(GamePhase.Ranking, match.Phase);
+            Assert.Equal(8000, match.ViewForHost(now).RemainingMs);
+            Wait(Timings.RankingSeconds);
+        }
+        Assert.Equal(GamePhase.Finished, match.Phase);
+        Wait(3600);
+        Assert.Equal(GamePhase.Finished, match.Phase);
+    }
+
+    [Fact]
+    public void PlacarEsperaSeNinguemEstiverConectado()
+    {
+        StartWith("Ana");
+        Answer("Ana", 2);
+        Wait(Timings.SuspenseSeconds); Wait(Timings.RevealSeconds);
+        match.Leave("Ana", now);
+        Wait(3600);
+        Assert.Equal(GamePhase.Ranking, match.Phase);
+        Assert.Null(match.Return("Ana", "Ana"));
+        Wait(0);
+        Assert.Equal(GamePhase.QuestionOpen, match.Phase);
     }
 
     [Fact]
@@ -225,7 +255,7 @@ public class MatchTests
     public void TemposEscolhidosNaSalaValemDentroDosLimites()
     {
         Assert.Null(match.Join("Ana", "Ana"));
-        Assert.Null(match.Start(["V"], now, new PhaseTimings(45, 999, 0)));
+        Assert.Null(match.Start(["V"], now, new PhaseTimings(45, 999, 0, 10)));
         Assert.Equal(45_000, match.ViewForHost(now).RemainingMs);
         Assert.Equal((30, 1), (match.ViewForHost(now).Timings.SuspenseSeconds, match.ViewForHost(now).Timings.RevealSeconds));
     }

@@ -13,6 +13,11 @@ html.is-host { font-size: min(1vw, 1.7778vh); overflow: hidden; }
 .action:disabled { background: #5764ea; color: var(--suave); box-shadow: none; }
 .action.small { padding: .8rem 1.7rem; font-size: 1.6rem; border-radius: .9rem; box-shadow: 0 .35rem 0 #c79a00; }
 
+/* O botão enche até a hora de avançar sozinho. */
+.timed { position: relative; overflow: hidden; isolation: isolate; }
+.timed::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #fff3b8; transform-origin: left; animation: fill var(--duracao) linear backwards; }
+@keyframes fill { from { transform: scaleX(0); } }
+
 /* Sala */
 .lobby { display: grid; grid-template-columns: 34rem 1fr; gap: 4rem; padding: 4rem; }
 .ticket { display: flex; flex-direction: column; justify-content: space-between; gap: 1.5rem; padding: 3rem; border-radius: 2.4rem; background: var(--papel); color: var(--tinta); text-align: center; }
