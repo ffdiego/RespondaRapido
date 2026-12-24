@@ -1,4 +1,39 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
-  <PropertyGroup><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
-  <ItemGroup><Content Include="perguntas.csv" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- O manifesto de estáticos lista wwwroot antes do build e quebraria quando o Vite troca os arquivos. O app usa UseStaticFiles, que não precisa dele. -->
+    <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
+    <ClientDir>$(MSBuildProjectDirectory)/client/</ClientDir>
+    <ClientModules>$(ClientDir)node_modules/.package-lock.json</ClientModules>
+    <ClientPage>$(MSBuildProjectDirectory)/wwwroot/index.html</ClientPage>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="perguntas.csv" CopyToOutputDirectory="PreserveNewest" />
+    <ClientPackages Include="client/package.json;client/package-lock.json" />
+    <ClientSource Include="client/src/**;client/index.html;client/vite.config.js;@(ClientPackages)" />
+  </ItemGroup>
+
+  <!-- `dotnet run` também monta as telas. Cada etapa só roda se seus arquivos mudaram; -p:SkipClient=true pula as duas. -->
+  <Target Name="InstallClient" Inputs="@(ClientPackages)" Outputs="$(ClientModules)" Condition="'$(SkipClient)' != 'true'">
+    <Message Importance="high" Text="Instalando as dependências das telas (só quando mudam)..." />
+    <Exec Command="npm ci --no-audit --no-fund --loglevel=error" WorkingDirectory="$(ClientDir)" ContinueOnError="true" StandardOutputImportance="low">
+      <Output TaskParameter="ExitCode" PropertyName="NpmExitCode" />
+    </Exec>
+    <Error Condition="'$(NpmExitCode)' != '0'" Text="Não foi possível instalar as dependências das telas. Confira se o Node.js 20 ou mais novo está instalado (node --version) e se há internet." />
+    <Touch Files="$(ClientModules)" />
+  </Target>
+  <Target Name="BuildClient" BeforeTargets="BeforeBuild" DependsOnTargets="InstallClient" Inputs="@(ClientSource);$(ClientModules)" Outputs="$(ClientPage)" Condition="'$(SkipClient)' != 'true'">
+    <Message Importance="high" Text="Montando as telas..." />
+    <Exec Command="npm run build --silent -- --logLevel warn" WorkingDirectory="$(ClientDir)" />
+    <Touch Files="$(ClientPage)" />
+  </Target>
+  <!-- Os nomes dos arquivos mudam a cada montagem: a publicação precisa da lista de depois, não da de antes. -->
+  <Target Name="RefreshClientFiles" AfterTargets="BuildClient">
+    <ItemGroup>
+      <Content Remove="wwwroot/**" />
+      <Content Include="wwwroot/**" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
 </Project>

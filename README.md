@@ -8,37 +8,40 @@ Jogo de perguntas para uma tela anfitriã e celulares conectados à mesma rede l
 - Node.js 20 ou mais recente
 - Celulares e computador anfitrião na mesma rede local
 
-## Desenvolvimento
+## Jogar
 
-Abra dois terminais na pasta do projeto.
-
-Terminal 1 — interface React/Vite (inicie primeiro):
-
-```powershell
-cd RespondaRapido/client
-npm install
-npm run dev
-```
-
-Terminal 2 — servidor e regras da partida:
-
-```powershell
+```bash
 cd RespondaRapido
 dotnet run
 ```
-Ao iniciar o servidor .NET, o navegador abre `http://localhost:5173`, servido pelo Vite. Os celulares abrem `http://IP_DO_COMPUTADOR:5173/jogar`. O anfitrião e os jogadores devem estar na mesma rede; permita as portas 5173 e 5078 no firewall local quando necessário.
 
-## Execução local empacotada
+O `dotnet run` também instala as dependências e monta as telas. Na primeira vez isso leva mais tempo; depois, cada etapa só roda se os arquivos dela mudaram.
 
-```powershell
-cd RespondaRapido/client
-npm install
-npm run build
-cd ..
-dotnet run --no-launch-profile --urls http://0.0.0.0:5078
+Abra `http://localhost:5078` na tela grande (o navegador abre sozinho quando há área de trabalho) e use o QR code nos celulares. Todos precisam estar na mesma rede; libere a porta 5078 no firewall se for preciso.
+
+Para usar outra porta: `dotnet run --urls http://0.0.0.0:7000`. O navegador e o QR code acompanham.
+
+### Por SSH
+
+O terminal mostra o endereço para abrir na tela grande. Para o jogo continuar rodando se a conexão cair, use o `tmux`:
+
+```bash
+tmux new -A -s jogo   # abre ou retoma a sessão
+dotnet run
 ```
 
-Abra `http://localhost:5078` na tela grande e use o endereço `http://IP_DO_COMPUTADOR:5078/jogar` nos celulares.
+Para sair e deixar rodando: `Ctrl+B`, depois `D`.
+
+## Desenvolvimento
+
+Para ver mudanças nas telas sem recompilar, use dois terminais:
+
+```bash
+cd RespondaRapido/client && npm run dev                                # terminal 1
+cd RespondaRapido && dotnet run --launch-profile Vite -p:SkipClient=true   # terminal 2
+```
+
+Nesse modo a tela grande fica em `http://localhost:5173` e os celulares usam a porta 5173.
 
 ## Como a partida anda
 
@@ -77,7 +80,7 @@ As opções ficam na seção `Quiz` de `RespondaRapido/appsettings.json` e podem
 - `Quiz__QuestionsFile`: caminho do CSV (padrão `perguntas.csv`, relativo ao diretório do servidor).
 - `Quiz__LobbyNameMinLength` e `Quiz__LobbyNameMaxLength`: limites de tamanho do nome.
 - `Quiz__OpenBrowserOnStart`: abre o endereço configurado quando o servidor inicia.
-- `Quiz__BrowserUrl`: endereço aberto (5173 em desenvolvimento, 5078 no perfil empacotado).
+- `Quiz__BrowserUrl`: força outro endereço para abrir no navegador. Vazio (padrão), usa a porta em que o servidor está escutando.
 
 O CSV usa `;` e as colunas `NUMERO;PERGUNTA;RESP1;RESP2;RESP3;RESP4;CERTA;DIFI;MATERIA`. O carregador ignora linhas fora do formato. As matérias são C (Ciências), G (Geografia), H (História), I (Inglês), M (Matemática), P (Português) e V (Variedades). A escada de 16 perguntas usa níveis A nas cinco primeiras, B nas cinco seguintes, C nas cinco seguintes e D na pergunta de R$ 1 milhão.
 

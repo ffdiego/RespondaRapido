@@ -55,7 +55,8 @@ public sealed class QuizSettings
     public int LobbyNameMinLength { get; set; } = 2;
     public int LobbyNameMaxLength { get; set; } = 24;
     public bool OpenBrowserOnStart { get; set; } = true;
-    public string BrowserUrl { get; set; } = "http://localhost:5078/";
+    /// <summary>Vazio = abrir a porta em que o servidor está escutando.</summary>
+    public string BrowserUrl { get; set; } = "";
     /// <summary>IP ou nome mostrado no link dos celulares. Vazio = detectar o endereço da rede local.</summary>
     public string JoinHost { get; set; } = "";
 }

@@ -11,6 +11,8 @@ builder.Services.AddSingleton<IQuestionPicker, RandomQuestionPicker>();
 builder.Services.AddSingleton<GameSession>();
 builder.Services.AddHostedService<GameClock>();
 builder.Services.AddHostedService<BrowserLauncher>();
+// Sem porta escolhida, o padrão do ASP.NET só aceitaria conexões desta máquina, e os celulares ficariam de fora.
+if (string.IsNullOrEmpty(builder.Configuration["urls"])) builder.WebHost.UseUrls("http://0.0.0.0:5078");
 var app = builder.Build();
 var disconnectSeconds = Math.Clamp(app.Services.GetRequiredService<IOptions<QuizSettings>>().Value.DisconnectSeconds, 3, 120);
 // Sem o timeout, um celular que apaga a tela ou perde o Wi-Fi seguraria a pergunta aberta até o fim do prazo.
