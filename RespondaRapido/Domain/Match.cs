@@ -27,6 +27,7 @@ public sealed class Match(IReadOnlyList<QuizQuestion> questions, IReadOnlyList<S
 
     private bool OptionsLocked => Phase is GamePhase.Suspense or GamePhase.Reveal or GamePhase.Ranking;
     private bool ResultVisible => Phase is GamePhase.Reveal or GamePhase.Ranking;
+    private bool CanFinish => ResultVisible || (questionIndex > 0 && (Phase is GamePhase.QuestionOpen or GamePhase.Suspense));
 
     public string? Join(string id, string name)
     {
@@ -117,11 +118,11 @@ public sealed class Match(IReadOnlyList<QuizQuestion> questions, IReadOnlyList<S
         return null;
     }
 
-    /// <summary>Volta à sala com quem continua conectado e saldos zerados.</summary>
+    /// <summary>Volta à sala, de qualquer fase, com quem continua conectado e saldos zerados.</summary>
     public string? Restart(string id)
     {
         if (!IsLeader(id)) return LeaderOnly;
-        if (Phase != GamePhase.Finished) return "A partida ainda não terminou.";
+        if (Phase == GamePhase.Lobby) return null; // Toque repetido: já está na sala.
         foreach (var player in players.Values.ToArray())
         {
             if (player.Connected) players[player.Id] = new Player(player.Id, player.Name, player.Seat) { Arrival = player.Arrival };
@@ -129,7 +130,18 @@ public sealed class Match(IReadOnlyList<QuizQuestion> questions, IReadOnlyList<S
         }
         ResetOrder();
         questionIndex = -1;
+        current = null;
         Enter(GamePhase.Lobby, null);
+        return null;
+    }
+
+    /// <summary>Encerra antes da hora, com a pontuação até aqui. Pergunta ainda sem resultado não conta.</summary>
+    public string? Finish(string id)
+    {
+        if (!IsLeader(id)) return LeaderOnly;
+        if (!CanFinish) return "Ainda não há resultado para mostrar.";
+        current = null;
+        Enter(GamePhase.Finished, null);
         return null;
     }
 
@@ -168,7 +180,7 @@ public sealed class Match(IReadOnlyList<QuizQuestion> questions, IReadOnlyList<S
         ResultVisible ? current?.CorrectOption : null, p.Name, p.Seat, p.SelectedOption, ResultVisible ? p.Correct : null,
         p.Balance, p.CorrectCount, RankOf(p, Current),
         p.Balance > 0 && players.Values.All(other => other.Balance <= p.Balance), players.Count,
-        IsLeader(id), Leader?.Name, Phase == GamePhase.Lobby && IsLeader(id) ? new LobbySettings(subjects, selectedSubjects.ToArray(), timings) : null);
+        IsLeader(id), CanFinish, Leader?.Name, Phase == GamePhase.Lobby && IsLeader(id) ? new LobbySettings(subjects, selectedSubjects.ToArray(), timings) : null);
 
     /// <summary>Critério da classificação: acertos primeiro, dinheiro no desempate.</summary>
     private static (int Correct, int Balance) Current(Player p) => (p.CorrectCount, p.Balance);

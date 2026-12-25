@@ -73,6 +73,11 @@ Nesse modo a tela grande fica em `http://localhost:5173` e os celulares usam a p
 
 Na revelação e no placar, quem lidera pode pular a espera pelo celular. Depois da 16ª pergunta vem a tela dos vencedores, e "Nova partida", também no celular de quem lidera, volta à sala com quem continua conectado.
 
+Quem lidera também pode cancelar durante a contagem e, com a partida em andamento, tocar em "•••", no alto da tela:
+
+- **Reiniciar**: volta à sala com tudo zerado, e quem ficou de fora pode entrar.
+- **Encerrar agora**: mostra os vencedores com os pontos até ali. A pergunta sem resultado não conta. Aparece depois do primeiro resultado.
+
 Se quem lidera cair, a próxima pessoa que entrou assume até a primeira voltar.
 
 A classificação é por quantidade de acertos, e o dinheiro desempata. Quem empata nos dois divide a posição e a seguinte é pulada (1º, 2º, 2º, 4º). No final, a tela destaca quem venceu e mostra ao lado, em segundo plano, o jogador mais rico (ou os jogadores, se empatarem em dinheiro) e o total que fez.

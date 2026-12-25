@@ -46,6 +46,7 @@ Prefira por .NET 10, C#, ASP.NET Core/WebSockets. Reavalie se essa combinação 
 - O placar sempre mostra a quantidade de acertos e o dinheiro.
 - O final destaca quem venceu (mais acertos, desempate por dinheiro). Ao lado, com menos destaque, "Jogador mais rico" ou, em empate de dinheiro, "Jogadores mais ricos", com o total.
 - A tela grande só mostra, sem botões. Quem entrou primeiro lidera: escolhe temas e tempos, começa, pula esperas e abre nova partida pelo celular. Se cair, a próxima pessoa assume até a primeira voltar.
+- Quem lidera pode cancelar na contagem e, durante a partida, reiniciar (volta à sala, zerado) ou encerrar (final com os pontos até ali; a pergunta sem resultado não conta).
 - Uma contagem de 5 segundos antecede a primeira pergunta; daí em diante a partida avança sozinha até o final.
 - Os tempos são configuráveis na sala e em `appsettings.json`.
 

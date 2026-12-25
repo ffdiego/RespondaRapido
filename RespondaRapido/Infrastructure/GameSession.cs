@@ -115,6 +115,7 @@ public sealed class GameSession(IQuestionCatalog catalog, IPrizeLadder ladder, I
                 // Um toque duplo ou atrasado traz a fase antiga e é ignorado, em vez de pular a seguinte.
                 "next" => ReadString(message, "phase") == match.Phase.ToString() ? match.Skip(id, Now) : null,
                 "restart" => match.Restart(id),
+                "finish" => match.Finish(id),
                 _ => "Comando desconhecido."
             }, ct);
         }

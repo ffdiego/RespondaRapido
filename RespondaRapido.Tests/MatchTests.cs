@@ -173,6 +173,61 @@ public class MatchTests
     }
 
     [Fact]
+    public void QuemLideraPodeCancelarOComecoEQuemFaltavaEntra()
+    {
+        Assert.Null(match.Join("Ana", "Ana"));
+        Assert.Null(match.Join("Bia", "Bia"));
+        Assert.Null(match.Start("Ana", now));
+        Assert.NotNull(match.Restart("Bia"));
+        Assert.Null(match.Restart("Ana"));
+        Wait(3600);
+        Assert.Equal((GamePhase.Lobby, 0), (match.Phase, match.ViewForHost(now).QuestionNumber));
+        Assert.Null(match.Join("Caio", "Caio"));
+        Assert.Null(match.Restart("Ana"));
+        Assert.Equal(3, match.Players.Count);
+        Assert.Null(match.Start("Ana", now));
+        Wait(Timings.CountdownSeconds);
+        Assert.Equal((GamePhase.QuestionOpen, 1), (match.Phase, match.ViewForHost(now).QuestionNumber));
+    }
+
+    [Fact]
+    public void ReiniciarNoMeioZeraTudoENaoDeixaAPerguntaParaTras()
+    {
+        StartWith("Ana", "Bia");
+        Answer("Ana", 2); Answer("Bia", 0);
+        Wait(Timings.SuspenseSeconds); Skip(); Skip();
+        Answer("Ana", 2);
+        match.Leave("Bia", now);
+        Assert.Equal(GamePhase.Suspense, match.Phase);
+        Assert.Null(match.Restart("Ana"));
+        var host = match.ViewForHost(now);
+        Assert.Null(host.Question);
+        Assert.Equal((0, 0, false), (Assert.Single(host.Players).Balance, host.Players[0].CorrectCount, host.Players[0].Answered));
+        Assert.Null(match.Return("Bia", "Bia"));
+        Assert.Equal(2, match.Players.Count);
+    }
+
+    [Fact]
+    public void EncerrarMostraOsPontosAteAquiSemContarAPerguntaAberta()
+    {
+        StartWith("Ana", "Bia");
+        Assert.False(match.ViewForPlayer("Ana", now)!.CanFinish);
+        Assert.NotNull(match.Finish("Ana"));
+        Answer("Ana", 0); Answer("Bia", 2);
+        Assert.NotNull(match.Finish("Ana"));
+        Wait(Timings.SuspenseSeconds); Skip(); Skip();
+        Answer("Ana", 2);
+        Assert.NotNull(match.Finish("Bia"));
+        Assert.True(match.ViewForPlayer("Ana", now)!.CanFinish);
+        Assert.Null(match.Finish("Ana"));
+        Wait(3600);
+        Assert.Equal(GamePhase.Finished, match.Phase);
+        Assert.Equal((0, 2), (OnHost("Ana").Balance, OnHost("Ana").Rank));
+        Assert.Equal((1000, 1), (OnHost("Bia").Balance, OnHost("Bia").Rank));
+        Assert.Null(match.Restart("Ana"));
+    }
+
+    [Fact]
     public void QuemVoltaMantemSaldoEAcertosESoPerdeOQueNaoRespondeu()
     {
         StartWith("Ana", "Bia");

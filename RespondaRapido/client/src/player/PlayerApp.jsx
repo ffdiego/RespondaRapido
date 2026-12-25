@@ -4,6 +4,7 @@ import { hits, letters, money, seatColor } from '../shared/format.js';
 import { useCountdown, useGameSocket } from '../shared/hooks.js';
 import { Crown } from '../shared/Crown.jsx';
 import { LeaderLobby } from './LeaderLobby.jsx';
+import { LeaderMenu } from './LeaderMenu.jsx';
 import { deviceSession, leaveTab, saveSession, tabSession } from './session.js';
 import './phone.css';
 
@@ -19,12 +20,15 @@ export function PlayerApp() {
 
   const answering = state.phase === 'QuestionOpen';
   const waiting = state.phase === 'Suspense';
+  // Durante a partida, o botão de opções ocupa o lugar da coroa: em celular pequeno não cabem os dois com o nome e o saldo.
+  const hasMenu = state.isLeader && !['Lobby', 'Countdown', 'Finished'].includes(state.phase);
   return (
     <main className="phone" style={{ '--cor': seatColor(state.seat) }} data-dark={waiting || undefined}
       data-result={state.phase === 'Reveal' ? (state.correct ? 'right' : 'wrong') : undefined}>
       <header>
-        <i><Face seat={state.seat} /></i><b>{state.name}</b>{state.isLeader && <Crown />}
+        <i><Face seat={state.seat} /></i><b>{state.name}</b>{state.isLeader && !hasMenu && <Crown />}
         {!['Lobby', 'Countdown', 'Ranking', 'Finished'].includes(state.phase) && <span>{money(state.balance)}</span>}
+        {hasMenu && <LeaderMenu canFinish={state.canFinish} questionPending={answering || waiting} send={send} />}
       </header>
       {status === 'reconnecting' && <p className="lost" role="status">Sem conexão. Voltando ao jogo…</p>}
       {answering || waiting ? <Answer key={state.questionNumber} state={state} waiting={waiting} onAnswer={option => send({ type: 'answer', option })} /> : state.settings ? <LeaderLobby settings={state.settings} playerCount={state.playerCount} notice={notice} send={send} />
@@ -70,6 +74,7 @@ function Answer({ state, waiting, onAnswer }) {
 
 function LeaderAction({ phase, send }) {
   const [label, message] = {
+    Countdown: ['Cancelar', { type: 'restart' }],
     Reveal: ['Ver placar', { type: 'next', phase }],
     Ranking: ['Pular espera', { type: 'next', phase }],
     Finished: ['Nova partida', { type: 'restart' }],

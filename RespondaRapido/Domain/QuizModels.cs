@@ -39,7 +39,7 @@ public sealed record LobbySettings(IReadOnlyList<Subject> Subjects, IReadOnlyCol
 /// <summary>O celular recebe apenas os dados do próprio jogador.</summary>
 public sealed record PhoneView(GamePhase Phase, int QuestionNumber, int TotalQuestions, int Prize, string? Question, string[]? Options,
     int? RemainingMs, int? CorrectOption, string Name, int Seat, int? SelectedOption, bool? Correct, int Balance, int CorrectCount, int Rank,
-    bool HasMostMoney, int PlayerCount, bool IsLeader, string? LeaderName, LobbySettings? Settings);
+    bool HasMostMoney, int PlayerCount, bool IsLeader, bool CanFinish, string? LeaderName, LobbySettings? Settings);
 
 public sealed class QuizSettings
 {
