@@ -30,8 +30,9 @@ export function useSound(state) {
     const now = main.ctx.currentTime + .02;
 
     if (state.phase === 'Lobby') {
-      const known = new Set(before.players.map(p => p.id));
-      if (before.phase === 'Lobby') state.players.filter(p => !known.has(p.id)).forEach(p => sounds.join(main, now, p.seat));
+      const known = new Map(before.players.map(p => [p.id, p.seat]));
+      // Entrou ou trocou de personagem.
+      if (before.phase === 'Lobby') state.players.filter(p => known.get(p.id) !== p.seat).forEach(p => sounds.join(main, now, p.seat));
     }
     const sameQuestion = before.questionNumber === state.questionNumber;
     const answered = list => list.filter(p => p.answered).length;

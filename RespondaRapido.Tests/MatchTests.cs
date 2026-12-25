@@ -451,4 +451,43 @@ public class MatchTests
         Assert.Null(match.Restart(LeaderId));
         Assert.All(match.Players, p => Assert.Equal(0, p.TotalMs));
     }
+
+    [Fact]
+    public void PersonagemSoMudaNaSalaENaoSeRepete()
+    {
+        Assert.Null(match.Join("Ana", "Ana"));
+        Assert.Null(match.Join("Bia", "Bia"));
+        Assert.Equal((0, 1), (OnHost("Ana").Seat, OnHost("Bia").Seat));
+        Assert.NotNull(match.ChooseCharacter("Bia", 0));
+        Assert.NotNull(match.ChooseCharacter("Bia", -1));
+        Assert.NotNull(match.ChooseCharacter("Bia", Player.Characters));
+        Assert.Null(match.ChooseCharacter("Ana", 26));
+        Assert.Equal([1], match.ViewForPlayer("Ana", now)!.TakenSeats!);
+        Assert.Equal(["Ana", "Bia"], match.ViewForHost(now).Players.Select(p => p.Name));
+        // Quem entra depois recebe uma cor que ninguém usa: 0 está livre, mas 1 e 2 (26 % 12) não.
+        Assert.Null(match.Join("Caio", "Caio"));
+        Assert.Null(match.Join("Duda", "Duda"));
+        Assert.Equal((0, 3), (OnHost("Caio").Seat, OnHost("Duda").Seat));
+
+        Assert.Null(match.Start("Ana", now));
+        Assert.NotNull(match.ChooseCharacter("Ana", 50));
+        Assert.Null(match.ViewForPlayer("Ana", now)!.TakenSeats);
+        Assert.Null(match.Restart("Ana"));
+        Assert.Equal(26, OnHost("Ana").Seat);
+    }
+
+    [Fact]
+    public void QuemCaiNaSalaVoltaComOMesmoPersonagemSeEstiverLivre()
+    {
+        Assert.Null(match.Join("Ana", "Ana"));
+        Assert.Null(match.Join("Bia", "Bia"));
+        Assert.Null(match.ChooseCharacter("Bia", 100));
+        match.Leave("Bia", now);
+        Assert.Null(match.Return("Bia", "Bia"));
+        Assert.Equal(100, OnHost("Bia").Seat);
+        match.Leave("Bia", now);
+        Assert.Null(match.ChooseCharacter("Ana", 100));
+        Assert.Null(match.Return("Bia", "Bia"));
+        Assert.NotEqual(100, OnHost("Bia").Seat);
+    }
 }

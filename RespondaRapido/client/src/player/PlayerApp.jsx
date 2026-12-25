@@ -4,6 +4,7 @@ import { hits, letters, seatColor } from '../shared/format.js';
 import { useCountdown, useGameSocket } from '../shared/hooks.js';
 import { tiebreakOf } from '../shared/tiebreak.js';
 import { Crown } from '../shared/Crown.jsx';
+import { CharacterPicker } from './CharacterPicker.jsx';
 import { LeaderLobby } from './LeaderLobby.jsx';
 import { LeaderMenu } from './LeaderMenu.jsx';
 import { deviceSession, leaveTab, saveSession, tabSession } from './session.js';
@@ -32,8 +33,8 @@ export function PlayerApp() {
         {hasMenu && <LeaderMenu canFinish={state.canFinish} questionPending={answering || waiting} send={send} />}
       </header>
       {status === 'reconnecting' && <p className="lost" role="status">Sem conexão. Voltando ao jogo…</p>}
-      {answering || waiting ? <Answer key={state.questionNumber} state={state} waiting={waiting} onAnswer={option => send({ type: 'answer', option })} /> : state.settings ? <LeaderLobby settings={state.settings} playerCount={state.playerCount} notice={notice} send={send} />
-        : <Message state={state} send={send} />}
+      {answering || waiting ? <Answer key={state.questionNumber} state={state} waiting={waiting} onAnswer={option => send({ type: 'answer', option })} /> : state.settings ? <LeaderLobby state={state} notice={notice} send={send} />
+        : <Message state={state} notice={notice} send={send} />}
     </main>
   );
 }
@@ -83,7 +84,7 @@ function LeaderAction({ phase, send }) {
   return label ? <button className="action" data-secondary={phase === 'Finished' ? undefined : ''} onClick={() => send(message)}>{label}</button> : null;
 }
 
-function Message({ state, send }) {
+function Message({ state, notice, send }) {
   const { phase, correct, rank, playerCount, correctCount, bestTiebreak } = state;
   const tiebreak = tiebreakOf(state);
   const champion = rank === 1 && correctCount > 0;
@@ -106,6 +107,7 @@ function Message({ state, send }) {
       <section key={phase} className="message" data-phase={phase}>
         <i><Face seat={state.seat} mood={view.mood} /></i><h1>{view.title}</h1><p>{view.text}</p>
       </section>
+      {state.takenSeats && <CharacterPicker seat={state.seat} takenSeats={state.takenSeats} notice={notice} send={send} />}
       {state.isLeader && <LeaderAction phase={phase} send={send} />}
     </>
   );

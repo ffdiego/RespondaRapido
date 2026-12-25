@@ -32,7 +32,7 @@ export function Lobby({ state, joinHost }) {
             {players.map(player => (
               <motion.li key={player.id} layout initial={{ scale: 0, y: 60, rotate: -25 }} animate={{ scale: 1, y: 0, rotate: 0 }} exit={{ scale: 0, opacity: 0 }}
                 transition={{ type: 'spring', stiffness: 320, damping: 16 }}>
-                <span className="arrival-face"><Face seat={player.seat} />{player.id === leaderId && <Crown />}</span><b>{player.name}</b>
+                <span className="arrival-face"><motion.i key={player.seat} initial={{ scale: .3, rotate: -40 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 14 }}><Face seat={player.seat} /></motion.i>{player.id === leaderId && <Crown />}</span><b>{player.name}</b>
               </motion.li>
             ))}
           </AnimatePresence>

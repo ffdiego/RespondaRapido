@@ -15,8 +15,11 @@ public sealed record QuestionModule(string Name, Tiebreak Tiebreak, IReadOnlyLis
 /// </summary>
 public enum GamePhase { Lobby, Countdown, QuestionOpen, Suspense, Reveal, Ranking, Finished }
 
+/// <param name="Seat">Personagem: uma combinação de forma e cor. A cor é o resto da divisão por <see cref="Colors"/>; a forma, só as telas conhecem.</param>
 public sealed record Player(string Id, string Name, int Seat)
 {
+    public const int Colors = 12;
+    public const int Characters = Colors * 12;
     /// <summary>Ordem de chegada. Sobrevive a quedas, para que quem entrou primeiro recupere a liderança ao voltar.</summary>
     public int Arrival { get; init; }
     public bool Connected { get; init; } = true;
@@ -54,7 +57,7 @@ public sealed record QuestionCountRange(int Value, int Min, int Max);
 /// <summary>O celular recebe apenas os dados do próprio jogador.</summary>
 public sealed record PhoneView(GamePhase Phase, Tiebreak Tiebreak, int QuestionNumber, int TotalQuestions, int Prize, string? Question, string[]? Options,
     int? RemainingMs, int? CorrectOption, string Name, int Seat, int? SelectedOption, bool? Correct, int Balance, int? AnswerMs, int TotalMs, int CorrectCount, int Rank,
-    bool BestTiebreak, int PlayerCount, bool IsLeader, bool CanFinish, string? LeaderName, LobbySettings? Settings);
+    bool BestTiebreak, int PlayerCount, bool IsLeader, bool CanFinish, string? LeaderName, LobbySettings? Settings, int[]? TakenSeats);
 
 public sealed class QuizSettings
 {

@@ -13,6 +13,8 @@ public sealed class Match(IReadOnlyList<QuestionModule> modules, IPrizeLadder pr
     /// <summary>Perguntas que já saíram, por módulo.</summary>
     private readonly Dictionary<string, HashSet<int>> usedQuestions = modules.ToDictionary(m => m.Name, _ => new HashSet<int>());
     private readonly Dictionary<string, int> arrivals = [];
+    /// <summary>Personagem de cada um. Sobrevive a quedas na sala, quando a pessoa sai da lista.</summary>
+    private readonly Dictionary<string, int> seats = [];
     private QuestionModule module = modules[0];
     private HashSet<string> selectedSubjects = AllSubjects(modules[0]);
     private int questionCount = initialQuestionCount;
@@ -56,11 +58,29 @@ public sealed class Match(IReadOnlyList<QuestionModule> modules, IPrizeLadder pr
     private string? Add(string id, string name)
     {
         if (players.Values.Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))) return "Esse nome já está em uso.";
-        var seat = Enumerable.Range(0, players.Count + 1).First(s => players.Values.All(p => p.Seat != s));
+        // Volta com o personagem que tinha, se ninguém o pegou; senão, o primeiro livre da cor menos usada.
+        var seat = seats.TryGetValue(id, out var previous) && IsSeatFree(previous) ? previous
+            : Enumerable.Range(0, Math.Max(Player.Characters, players.Count + 1)).Where(IsSeatFree)
+                .MinBy(s => (players.Values.Count(p => p.Seat % Player.Colors == s % Player.Colors), s));
+        seats[id] = seat;
         if (!arrivals.TryGetValue(id, out var arrival)) arrivals[id] = arrival = arrivals.Count;
         // Quem só chega agora perdeu as perguntas anteriores: sem somar o tempo delas, ganharia o desempate.
         var missedMs = scoredQuestions * AnswerLimitMs;
         players[id] = new Player(id, name, seat) { Arrival = arrival, Position = players.Count, PreviousPosition = players.Count, TotalMs = missedMs, PreviousTotalMs = missedMs };
+        return null;
+    }
+
+    private bool IsSeatFree(int seat) => players.Values.All(p => p.Seat != seat);
+
+    public string? ChooseCharacter(string id, int seat)
+    {
+        if (Phase != GamePhase.Lobby) return "A partida já começou.";
+        if (seat is < 0 or >= Player.Characters) return "Personagem inválido.";
+        if (!players.TryGetValue(id, out var player)) return "Participante não encontrado.";
+        if (player.Seat == seat) return null;
+        if (!IsSeatFree(seat)) return "Alguém pegou esse personagem antes.";
+        players[id] = player with { Seat = seat };
+        seats[id] = seat;
         return null;
     }
 
@@ -180,7 +200,7 @@ public sealed class Match(IReadOnlyList<QuestionModule> modules, IPrizeLadder pr
     }
 
     public HostView ViewForHost(DateTimeOffset now) => new(Phase, module.Name, module.Tiebreak,
-        players.Values.OrderBy(p => p.Seat).Select(p => new HostPlayerView(p.Id, p.Name, p.Seat, p.Connected, p.Answered,
+        players.Values.OrderBy(p => p.Arrival).Select(p => new HostPlayerView(p.Id, p.Name, p.Seat, p.Connected, p.Answered,
             OptionsLocked ? p.SelectedOption : null, ResultVisible ? p.Correct : null,
             p.Balance, p.PreviousBalance, ResultVisible ? p.AnswerMs : null, p.TotalMs, p.PreviousTotalMs, p.CorrectCount, p.PreviousCorrectCount,
             p.Position, p.PreviousPosition, RankOf(p, Current), RankOf(p, Previous), HasBestTiebreak(p))).ToArray(),
@@ -191,7 +211,8 @@ public sealed class Match(IReadOnlyList<QuestionModule> modules, IPrizeLadder pr
         questionIndex + 1, Ladder.TotalQuestions, CurrentPrize, current?.Text, current?.Options, RemainingMs(now),
         ResultVisible ? current?.CorrectOption : null, p.Name, p.Seat, p.SelectedOption, ResultVisible ? p.Correct : null,
         p.Balance, p.AnswerMs, p.TotalMs, p.CorrectCount, RankOf(p, Current), HasBestTiebreak(p), players.Count,
-        IsLeader(id), CanFinish, Leader?.Name, Phase == GamePhase.Lobby && IsLeader(id) ? Settings : null);
+        IsLeader(id), CanFinish, Leader?.Name, Phase == GamePhase.Lobby && IsLeader(id) ? Settings : null,
+        Phase == GamePhase.Lobby ? players.Values.Where(other => other.Id != id).Select(other => other.Seat).ToArray() : null);
 
     private LobbySettings Settings => new(modules.Select(m => m.Name).ToArray(), module.Name, module.Subjects, selectedSubjects.ToArray(),
         module.Tiebreak == Tiebreak.Time ? new QuestionCountRange(QuestionCount, MinQuestions, MaxQuestions) : null, timings);
@@ -264,7 +285,7 @@ public sealed class Match(IReadOnlyList<QuestionModule> modules, IPrizeLadder pr
 
     private void ResetOrder()
     {
-        var ordered = players.Values.OrderBy(p => p.Seat).ToArray();
+        var ordered = players.Values.OrderBy(p => p.Arrival).ToArray();
         for (var i = 0; i < ordered.Length; i++) players[ordered[i].Id] = ordered[i] with { Position = i, PreviousPosition = i };
     }
 }

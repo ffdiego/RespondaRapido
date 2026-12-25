@@ -112,6 +112,7 @@ public sealed class GameSession(IQuestionCatalog catalog, IPrizeLadder ladder, I
             {
                 "answer" => match.Answer(id, ReadInt(message, "option"), Now),
                 "configure" => ReadTimings(message) is { } timings ? match.Configure(id, ReadString(message, "module"), ReadInt(message, "questionCount"), ReadStringArray(message, "subjects"), timings) : "Mensagem inválida.",
+                "character" => match.ChooseCharacter(id, ReadInt(message, "seat")),
                 "start" => match.Start(id, Now),
                 // Um toque duplo ou atrasado traz a fase antiga e é ignorado, em vez de pular a seguinte.
                 "next" => ReadString(message, "phase") == match.Phase.ToString() ? match.Skip(id, Now) : null,

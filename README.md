@@ -73,6 +73,8 @@ Nesse modo a tela grande fica em `http://localhost:5173` e os celulares usam a p
 
 Na revelação e no placar, quem lidera pode pular a espera pelo celular. Depois da última pergunta vem a tela dos vencedores, e "Nova partida", também no celular de quem lidera, volta à sala com quem continua conectado.
 
+Na sala, cada um pode trocar de personagem pelo celular, combinando 12 formas e 12 cores. Dois jogadores não podem usar a mesma combinação.
+
 Quem lidera também pode cancelar durante a contagem e, com a partida em andamento, tocar em "•••", no alto da tela:
 
 - **Reiniciar**: volta à sala com tudo zerado, e quem ficou de fora pode entrar.

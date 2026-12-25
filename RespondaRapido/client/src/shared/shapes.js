@@ -79,5 +79,12 @@ const drawings = shapes.map(({ draw, face }, index) => ({
   face: `translate(${20 + face[0]} ${20 + face[1]}) scale(${face[2]}) translate(-20 -21)`,
 }));
 
-/** Depois de 12 jogadores as cores se repetem, mas com outra forma. */
-export const drawingOf = seat => drawings[(seat + Math.floor(seat / shapes.length) * 5) % shapes.length];
+export const shapeNames = ['Círculo', 'Quadrado', 'Estrela', 'Triângulo', 'Coração', 'Flor', 'Hexágono', 'Gota', 'Nuvem', 'Losango', 'Fantasma', 'Cruz'];
+
+/**
+ * Um número de 0 a 143 diz a forma e a cor. Os 12 primeiros têm tudo diferente; depois disso as cores
+ * se repetem, com outra forma. `seatOf` desfaz a conta (5 é o próprio inverso na divisão por 12).
+ */
+export const lookOf = seat => ({ shape: (seat + Math.floor(seat / 12) * 5) % 12, color: seat % 12 });
+export const seatOf = (shape, color) => ((shape - color + 12) * 5 % 12) * 12 + color;
+export const drawingOf = seat => drawings[lookOf(seat).shape];

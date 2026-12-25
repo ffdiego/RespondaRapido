@@ -1,4 +1,6 @@
 import React from 'react';
+import { Face } from '../shared/Face.jsx';
+import { CharacterPicker } from './CharacterPicker.jsx';
 import { Stepper } from './Stepper.jsx';
 
 const steps = [
@@ -10,7 +12,8 @@ const steps = [
 ];
 
 /** Controles de quem lidera. As escolhas ficam no servidor, para sobreviver se a liderança trocar de mãos. */
-export function LeaderLobby({ settings, playerCount, notice, send }) {
+export function LeaderLobby({ state, notice, send }) {
+  const { settings, playerCount, seat, takenSeats } = state;
   const { modules, module, subjects, selectedSubjects, questionCount, timings } = settings;
   const configure = change => send({ type: 'configure', module, questionCount: questionCount?.value ?? 10, subjects: selectedSubjects, timings, ...change });
   const toggle = code => configure({ subjects: selectedSubjects.includes(code) ? selectedSubjects.filter(c => c !== code) : [...selectedSubjects, code] });
@@ -19,6 +22,10 @@ export function LeaderLobby({ settings, playerCount, notice, send }) {
   return (
     <section className="leader">
       <h1>Você lidera a sala</h1>
+      <div className="panel own-character">
+        <i><Face seat={seat} /></i><span>Seu personagem</span>
+        <CharacterPicker compact seat={seat} takenSeats={takenSeats} notice={notice} send={send} />
+      </div>
       {modules.length > 1 && (
         <fieldset className="modules">
           <legend>Escolha as perguntas</legend>
