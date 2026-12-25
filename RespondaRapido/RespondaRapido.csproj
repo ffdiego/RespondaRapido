@@ -10,7 +10,7 @@
     <ClientPage>$(MSBuildProjectDirectory)/wwwroot/index.html</ClientPage>
   </PropertyGroup>
   <ItemGroup>
-    <Content Include="perguntas.csv" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="perguntas/*.csv" CopyToOutputDirectory="PreserveNewest" />
     <ClientPackages Include="client/package.json;client/package-lock.json" />
     <ClientSource Include="client/src/**;client/index.html;client/vite.config.js;@(ClientPackages)" />
   </ItemGroup>

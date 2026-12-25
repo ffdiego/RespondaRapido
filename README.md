@@ -1,6 +1,6 @@
 # Responda Rápido
 
-Jogo de perguntas para uma tela anfitriã e celulares conectados à mesma rede local. A tela anfitriã só mostra o jogo, sem botões. Os jogadores entram pelo QR code, e quem entra primeiro lidera a sala: escolhe os temas e começa a partida pelo celular.
+Jogo de perguntas para uma tela anfitriã e celulares conectados à mesma rede local. A tela anfitriã só mostra o jogo, sem botões. Os jogadores entram pelo QR code, e quem entra primeiro lidera a sala: escolhe as perguntas e começa a partida pelo celular.
 
 ## Requisitos
 
@@ -64,14 +64,14 @@ Nesse modo a tela grande fica em `http://localhost:5173` e os celulares usam a p
 
 ## Como a partida anda
 
-1. **Sala**: os jogadores entram pelo QR code; quem entrou primeiro (com a coroa) escolhe os temas e começa.
+1. **Sala**: os jogadores entram pelo QR code; quem entrou primeiro (com a coroa) escolhe o módulo de perguntas, os temas e começa.
 2. **Contagem**: 5, 4, 3, 2, 1.
 3. **Pergunta**: cada jogador acende na tela quando responde. Fecha quando todos os conectados respondem ou quando o tempo acaba.
 4. **Suspense**: as luzes apagam, os rostos voam para a alternativa que cada um escolheu e o refletor passeia entre elas. O servidor ainda não enviou a resposta certa a ninguém.
 5. **Revelação**: a resposta certa acende e a tela mostra quem acertou.
-6. **Placar**: começa na ordem anterior, soma os prêmios e reposiciona os jogadores. Depois segue sozinho para a próxima pergunta.
+6. **Placar**: começa na ordem anterior, soma os prêmios ou os tempos e reposiciona os jogadores. Depois segue sozinho para a próxima pergunta.
 
-Na revelação e no placar, quem lidera pode pular a espera pelo celular. Depois da 16ª pergunta vem a tela dos vencedores, e "Nova partida", também no celular de quem lidera, volta à sala com quem continua conectado.
+Na revelação e no placar, quem lidera pode pular a espera pelo celular. Depois da última pergunta vem a tela dos vencedores, e "Nova partida", também no celular de quem lidera, volta à sala com quem continua conectado.
 
 Quem lidera também pode cancelar durante a contagem e, com a partida em andamento, tocar em "•••", no alto da tela:
 
@@ -80,9 +80,31 @@ Quem lidera também pode cancelar durante a contagem e, com a partida em andamen
 
 Se quem lidera cair, a próxima pessoa que entrou assume até a primeira voltar.
 
-A classificação é por quantidade de acertos, e o dinheiro desempata. Quem empata nos dois divide a posição e a seguinte é pulada (1º, 2º, 2º, 4º). No final, a tela destaca quem venceu e mostra ao lado, em segundo plano, o jogador mais rico (ou os jogadores, se empatarem em dinheiro) e o total que fez.
+A classificação é por quantidade de acertos; o desempate depende do módulo (abaixo). Quem empata nos dois divide a posição e a seguinte é pulada (1º, 2º, 2º, 4º). No final, a tela destaca quem venceu e mostra ao lado, em segundo plano, quem foi melhor no critério de desempate: o jogador mais rico ou o mais rápido.
 
 Quem perde a conexão pode voltar sempre, com o mesmo saldo e os mesmos acertos, e só perde as perguntas que não conseguiu responder. O celular tenta voltar sozinho; numa aba nova, aparece o botão "Voltar como…". Enquanto a pessoa está fora, a partida não espera por ela. A sessão vale enquanto o servidor estiver em execução.
+
+## Módulos de perguntas
+
+Cada arquivo CSV da pasta `RespondaRapido/perguntas` é um módulo, com o nome do arquivo. Para criar outro, coloque o arquivo lá e reinicie o jogo. As colunas do arquivo definem as regras:
+
+| | Com a coluna `DIFI` | Sem a coluna `DIFI` |
+|---|---|---|
+| Exemplo | Show do Milhão | Trivia Murder Party |
+| Perguntas por partida | 16, cada vez mais difíceis | quem lidera escolhe, de 5 a 50 |
+| Valor | de R$ 1 mil a R$ 1 milhão | não tem |
+| Desempate | mais dinheiro | menor tempo somado de resposta |
+
+No desempate por tempo, toda resposta conta, certa ou errada, em décimos de segundo. Pergunta sem resposta soma o prazo inteiro, para que ficar parado não seja vantagem.
+
+O arquivo deve estar em UTF-8, separado por `;` ou `,`, com cabeçalho. A ordem das colunas não importa:
+
+- `PERGUNTA`, `RESP1`, `RESP2`, `RESP3`, `RESP4`: textos.
+- `CERTA`: de 1 a 4.
+- `DIFI` (opcional): A, B, C ou D, da mais fácil à mais difícil.
+- `MATERIA` (opcional): o tema. Sem ela, o jogo não oferece escolha de temas. As letras C, G, H, I, M, P e V viram Ciências, Geografia, História, Inglês, Matemática, Português e Variedades.
+
+Linhas com problema são ignoradas, e o terminal mostra quantas foram ao iniciar. `Trivia Murder Party.csv` não vai para o repositório, que é público: copie o arquivo para a pasta em cada máquina.
 
 ## Som
 
@@ -101,19 +123,20 @@ As opções ficam na seção `Quiz` de `RespondaRapido/appsettings.json` e podem
 - `Quiz__RankingSeconds`: quanto tempo o placar fica na tela antes da próxima pergunta (padrão 8, mínimo 5).
 - `Quiz__JoinHost`: IP ou nome usado no link e no QR code dos celulares. Vazio, o servidor detecta o endereço da rede local; preencha se ele escolher a interface errada (VPN, WSL etc.).
 - `Quiz__DisconnectSeconds`: quanto tempo um celular pode ficar sem dar sinal antes de a pergunta deixar de esperar por ele (padrão 12).
-- `Quiz__QuestionsFile`: caminho do CSV (padrão `perguntas.csv`, relativo ao diretório do servidor).
+- `Quiz__QuestionsFolder`: pasta dos módulos de perguntas (padrão `perguntas`, relativa ao diretório do servidor).
+- `Quiz__QuestionCount`: quantidade inicial nos módulos em que quem lidera escolhe (padrão 10).
 - `Quiz__LobbyNameMinLength` e `Quiz__LobbyNameMaxLength`: limites de tamanho do nome.
 - `Quiz__OpenBrowserOnStart`: abre o endereço configurado quando o servidor inicia.
 - `Quiz__BrowserUrl`: força outro endereço para abrir no navegador. Vazio (padrão), usa a porta em que o servidor está escutando.
 
-O CSV usa `;` e as colunas `NUMERO;PERGUNTA;RESP1;RESP2;RESP3;RESP4;CERTA;DIFI;MATERIA`. O carregador ignora linhas fora do formato. As matérias são C (Ciências), G (Geografia), H (História), I (Inglês), M (Matemática), P (Português) e V (Variedades). A escada de 16 perguntas usa níveis A nas cinco primeiras, B nas cinco seguintes, C nas cinco seguintes e D na pergunta de R$ 1 milhão.
+No Show do Milhão, a escada de 16 perguntas usa o nível A nas cinco primeiras, B nas cinco seguintes, C nas cinco seguintes e D na pergunta de R$ 1 milhão.
 
 ## Organização
 
 - `Domain/Match.cs`: regras, fases, pontuação e ordem do placar, sem rede nem relógio próprio.
 - `Domain/GamePolicies.cs`: escada de valores, pontuação e seleção de perguntas, todos substituíveis por interfaces.
 - `Infrastructure/GameSession.cs`: conexões WebSocket, validação das mensagens e envio do estado.
-- `Infrastructure/CsvQuestionCatalog.cs`: leitura e validação do banco.
+- `Infrastructure/CsvQuestionCatalog.cs`: leitura e validação dos módulos de perguntas.
 - `client/src/host`, `client/src/player`, `client/src/shared`: tela grande, celulares e partes comuns (React + Motion).
 - `RespondaRapido.Tests`: testes das regras. Rode com `dotnet test RespondaRapido.Tests`.
 

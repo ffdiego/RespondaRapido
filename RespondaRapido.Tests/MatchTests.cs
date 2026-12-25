@@ -12,8 +12,9 @@ public class MatchTests
     public MatchTests()
     {
         var questions = "ABCD".SelectMany(d => Enumerable.Range(0, 10).Select(_ => d))
-            .Select((d, i) => new QuizQuestion(i, i, $"P{i}", ["a", "b", "c", "d"], 2, d, "V")).ToArray();
-        match = new Match(questions, [new("V", "Variedades")], new PrizeLadder(), new CorrectAnswerScoringPolicy(), new RandomQuestionPicker(), Timings);
+            .Select((d, i) => new QuizQuestion(i, $"P{i}", ["a", "b", "c", "d"], 2, d, "V")).ToArray();
+        var plain = Enumerable.Range(0, 12).Select(i => new QuizQuestion(i, $"T{i}", ["a", "b", "c", "d"], 2, null, "")).ToArray();
+        match = new Match([new("Milhão", Tiebreak.Money, questions, [new("V", "Variedades")]), new("Trivia", Tiebreak.Time, plain, [])], new PrizeLadder(), new CorrectAnswerScoringPolicy(), new RandomQuestionPicker(), Timings);
     }
 
     private void StartWith(params string[] names)
@@ -271,8 +272,8 @@ public class MatchTests
             Skip();
         }
         var (ana, bia) = (match.ViewForPlayer("Ana", now)!, match.ViewForPlayer("Bia", now)!);
-        Assert.Equal((10, 1, false), (ana.CorrectCount, ana.Rank, ana.HasMostMoney));
-        Assert.Equal((1, 2, true), (bia.CorrectCount, bia.Rank, bia.HasMostMoney));
+        Assert.Equal((10, 1, false), (ana.CorrectCount, ana.Rank, ana.BestTiebreak));
+        Assert.Equal((1, 2, true), (bia.CorrectCount, bia.Rank, bia.BestTiebreak));
         Assert.Equal((0, 1), (OnHost("Ana").Position, OnHost("Bia").Position));
     }
 
@@ -287,8 +288,8 @@ public class MatchTests
             Wait(Timings.SuspenseSeconds); Wait(Timings.RevealSeconds);
             Skip();
         }
-        Assert.True(match.ViewForPlayer("Ana", now)!.HasMostMoney);
-        Assert.True(match.ViewForPlayer("Bia", now)!.HasMostMoney);
+        Assert.True(match.ViewForPlayer("Ana", now)!.BestTiebreak);
+        Assert.True(match.ViewForPlayer("Bia", now)!.BestTiebreak);
         Assert.Equal((1, 2), (OnHost("Ana").Rank, OnHost("Bia").Rank));
     }
 
@@ -313,7 +314,7 @@ public class MatchTests
     public void TemposEscolhidosNaSalaValemDentroDosLimites()
     {
         Assert.Null(match.Join("Ana", "Ana"));
-        Assert.Null(match.Configure("Ana", ["V"], new PhaseTimings(4, 45, 999, 0, 10)));
+        Assert.Null(match.Configure("Ana", "Milhão", 10, ["V"], new PhaseTimings(4, 45, 999, 0, 10)));
         var chosen = match.ViewForPlayer("Ana", now)!.Settings!.Timings;
         Assert.Equal((30, 1), (chosen.SuspenseSeconds, chosen.RevealSeconds));
         Assert.Null(match.Start("Ana", now));
@@ -342,15 +343,15 @@ public class MatchTests
     {
         Assert.Null(match.Join("Ana", "Ana"));
         Assert.Null(match.Join("Bia", "Bia"));
-        Assert.NotNull(match.Configure("Bia", ["V"], Timings));
+        Assert.NotNull(match.Configure("Bia", "Milhão", 10, ["V"], Timings));
         Assert.NotNull(match.Start("Bia", now));
         Assert.Null(match.ViewForPlayer("Bia", now)!.Settings);
         Assert.Equal((false, "Ana"), (match.ViewForPlayer("Bia", now)!.IsLeader, match.ViewForPlayer("Bia", now)!.LeaderName));
         Assert.NotNull(match.ViewForPlayer("Ana", now)!.Settings);
 
-        Assert.Null(match.Configure("Ana", [], Timings));
+        Assert.Null(match.Configure("Ana", "Milhão", 10, [], Timings));
         Assert.NotNull(match.Start("Ana", now));
-        Assert.Null(match.Configure("Ana", ["V", "inexistente"], Timings));
+        Assert.Null(match.Configure("Ana", "Milhão", 10, ["V", "inexistente"], Timings));
         Assert.Equal("V", Assert.Single(match.ViewForHost(now).SelectedSubjects).Code);
         Assert.Null(match.Start("Ana", now));
     }
@@ -370,5 +371,84 @@ public class MatchTests
         Assert.Equal("Bia", LeaderId);
         Assert.Null(match.Return("Ana", "Ana"));
         Assert.Equal("Ana", LeaderId);
+    }
+
+    /// <summary>Partida no módulo sem dificuldade, com a quantidade de perguntas escolhida.</summary>
+    private void StartTimed(int count, params string[] names)
+    {
+        foreach (var name in names) Assert.Null(match.Join(name, name));
+        Assert.Null(match.Configure(LeaderId, "Trivia", count, [], Timings));
+        Assert.Null(match.Start(LeaderId, now));
+        Wait(Timings.CountdownSeconds);
+    }
+    private void AnswerAfter(double seconds, string id, int option) { Wait(seconds); Answer(id, option); }
+
+    [Fact]
+    public void ModuloSemDificuldadeUsaAQuantidadeEscolhida()
+    {
+        StartTimed(6, "Ana");
+        for (var i = 1; i <= 6; i++)
+        {
+            Assert.Equal((i, 6, 0), (match.ViewForHost(now).QuestionNumber, match.ViewForHost(now).TotalQuestions, match.ViewForHost(now).Prize));
+            Answer("Ana", 2);
+            Wait(Timings.SuspenseSeconds); Skip(); Skip();
+        }
+        Assert.Equal((GamePhase.Finished, 6), (match.Phase, OnHost("Ana").CorrectCount));
+    }
+
+    [Theory]
+    [InlineData(-1, 5)]
+    [InlineData(7, 7)]
+    [InlineData(999, 12)]
+    public void QuantidadeFicaEntreOMinimoEOQueOModuloTem(int asked, int expected)
+    {
+        Assert.Null(match.Join("Ana", "Ana"));
+        Assert.Null(match.ViewForPlayer("Ana", now)!.Settings!.QuestionCount);
+        Assert.Null(match.Configure("Ana", "Trivia", asked, ["V"], Timings));
+        Assert.Equal(new QuestionCountRange(expected, 5, 12), match.ViewForPlayer("Ana", now)!.Settings!.QuestionCount);
+        Assert.NotNull(match.Configure("Ana", "inexistente", 5, [], Timings));
+        Assert.Null(match.Configure("Ana", "Milhão", 5, [], Timings));
+        Assert.Equal("V", Assert.Single(match.ViewForHost(now).SelectedSubjects).Code);
+        Assert.Equal(16, match.ViewForHost(now).TotalQuestions);
+    }
+
+    [Fact]
+    public void AcertosValemMaisQueVelocidadeEOMenorTempoDesempata()
+    {
+        StartTimed(5, "Ana", "Bia", "Caio");
+        AnswerAfter(1, "Caio", 0); AnswerAfter(1.5, "Bia", 2); AnswerAfter(3, "Ana", 2);
+        Assert.Null(OnHost("Bia").AnswerMs);
+        Assert.Equal(0, OnHost("Bia").TotalMs);
+        Wait(Timings.SuspenseSeconds);
+        Assert.Equal([(1, "Bia", 2500), (2, "Ana", 5500), (3, "Caio", 1000)],
+            match.ViewForHost(now).Players.OrderBy(p => p.Position).Select(p => (p.Rank, p.Name, p.TotalMs)));
+        Assert.True(OnHost("Bia").BestTiebreak);
+        Assert.False(OnHost("Caio").BestTiebreak);
+    }
+
+    [Fact]
+    public void TempoIgualNaTelaEEmpate()
+    {
+        StartTimed(5, "Ana", "Bia");
+        AnswerAfter(2.01, "Ana", 2); AnswerAfter(0.03, "Bia", 2);
+        Wait(Timings.SuspenseSeconds);
+        Assert.Equal((1, 1, 2000), (OnHost("Ana").Rank, OnHost("Bia").Rank, OnHost("Bia").TotalMs));
+    }
+
+    [Fact]
+    public void FicarSemResponderSomaOTempoInteiro()
+    {
+        Assert.Null(match.Join("Caio", "Caio"));
+        match.Leave("Caio", now);
+        StartTimed(5, "Ana", "Bia");
+        AnswerAfter(3, "Ana", 0);
+        match.Leave("Bia", now);
+        Wait(Timings.SuspenseSeconds); Skip();
+        Assert.Equal((3000, 20_000), (OnHost("Ana").TotalMs, OnHost("Bia").TotalMs));
+        // Quem caiu na sala e só volta agora também perdeu a primeira.
+        Assert.Null(match.Return("Caio", "Caio"));
+        Assert.Equal(20_000, OnHost("Caio").TotalMs);
+        Assert.Null(match.Restart(LeaderId));
+        Assert.All(match.Players, p => Assert.Equal(0, p.TotalMs));
     }
 }

@@ -4,15 +4,19 @@ namespace RespondaRapido.Domain;
 /// Regras e estado da partida, sem rede e sem relógio próprio: quem chama informa o instante atual.
 /// Não é thread-safe; <c>GameSession</c> serializa o acesso.
 /// </summary>
-public sealed class Match(IReadOnlyList<QuizQuestion> questions, IReadOnlyList<Subject> subjects, IPrizeLadder ladder,
-    IScoringPolicy scoring, IQuestionPicker picker, PhaseTimings initialTimings)
+public sealed class Match(IReadOnlyList<QuestionModule> modules, IPrizeLadder prizeLadder, IScoringPolicy scoring, IQuestionPicker picker,
+    PhaseTimings initialTimings, int initialQuestionCount = 10)
 {
     private const string LeaderOnly = "Só quem lidera a sala pode fazer isso.";
 
     private readonly Dictionary<string, Player> players = [];
-    private readonly HashSet<int> usedQuestions = [];
+    /// <summary>Perguntas que já saíram, por módulo.</summary>
+    private readonly Dictionary<string, HashSet<int>> usedQuestions = modules.ToDictionary(m => m.Name, _ => new HashSet<int>());
     private readonly Dictionary<string, int> arrivals = [];
-    private HashSet<string> selectedSubjects = subjects.Select(s => s.Code).ToHashSet();
+    private QuestionModule module = modules[0];
+    private HashSet<string> selectedSubjects = AllSubjects(modules[0]);
+    private int questionCount = initialQuestionCount;
+    private int scoredQuestions;
     private QuizQuestion? current;
     private int questionIndex = -1;
     private DateTimeOffset? phaseEndsAt;
@@ -54,7 +58,9 @@ public sealed class Match(IReadOnlyList<QuizQuestion> questions, IReadOnlyList<S
         if (players.Values.Any(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))) return "Esse nome já está em uso.";
         var seat = Enumerable.Range(0, players.Count + 1).First(s => players.Values.All(p => p.Seat != s));
         if (!arrivals.TryGetValue(id, out var arrival)) arrivals[id] = arrival = arrivals.Count;
-        players[id] = new Player(id, name, seat) { Arrival = arrival, Position = players.Count, PreviousPosition = players.Count };
+        // Quem só chega agora perdeu as perguntas anteriores: sem somar o tempo delas, ganharia o desempate.
+        var missedMs = scoredQuestions * AnswerLimitMs;
+        players[id] = new Player(id, name, seat) { Arrival = arrival, Position = players.Count, PreviousPosition = players.Count, TotalMs = missedMs, PreviousTotalMs = missedMs };
         return null;
     }
 
@@ -66,11 +72,15 @@ public sealed class Match(IReadOnlyList<QuizQuestion> questions, IReadOnlyList<S
         CloseIfEveryoneAnswered(now);
     }
 
-    public string? Configure(string id, IEnumerable<string> subjectCodes, PhaseTimings chosenTimings)
+    public string? Configure(string id, string moduleName, int count, IEnumerable<string> subjectCodes, PhaseTimings chosenTimings)
     {
         if (!IsLeader(id)) return LeaderOnly;
         if (Phase != GamePhase.Lobby) return "A partida já começou.";
-        selectedSubjects = subjectCodes.Where(code => subjects.Any(s => s.Code == code)).ToHashSet();
+        if (modules.FirstOrDefault(m => m.Name == moduleName) is not { } chosen) return "Módulo de perguntas desconhecido.";
+        // Ao trocar de módulo, os temas recebidos ainda são os do anterior.
+        selectedSubjects = chosen == module ? subjectCodes.Where(code => module.Subjects.Any(s => s.Code == code)).ToHashSet() : AllSubjects(chosen);
+        module = chosen;
+        questionCount = count;
         timings = chosenTimings;
         return null;
     }
@@ -79,19 +89,17 @@ public sealed class Match(IReadOnlyList<QuizQuestion> questions, IReadOnlyList<S
     {
         if (!IsLeader(id)) return LeaderOnly;
         if (Phase != GamePhase.Lobby) return "A partida já começou.";
-        if (selectedSubjects.Count == 0) return "Escolha pelo menos uma matéria.";
+        if (module.Subjects.Count > 0 && selectedSubjects.Count == 0) return "Escolha pelo menos um tema.";
 
-        var needs = Enumerable.Range(0, ladder.TotalQuestions).GroupBy(ladder.GetDifficulty)
+        var needs = Enumerable.Range(0, Ladder.TotalQuestions).GroupBy(Ladder.GetDifficulty)
             .Select(group => (Difficulty: group.Key, Needed: group.Count())).ToArray();
-        int Available(char difficulty, bool includeUsed) => questions.Count(q =>
-            q.Difficulty == difficulty && selectedSubjects.Contains(q.SubjectCode) && (includeUsed || !usedQuestions.Contains(q.Id)));
         foreach (var (difficulty, needed) in needs)
         {
-            var available = Available(difficulty, includeUsed: true);
-            if (available < needed) return $"As matérias escolhidas têm {available} perguntas de nível {difficulty}, mas a partida precisa de {needed}.";
+            var available = Candidates(difficulty, includeUsed: true).Count();
+            if (available < needed) return $"Os temas escolhidos têm {available} perguntas{(difficulty is null ? "" : $" de nível {difficulty}")}, mas a partida precisa de {needed}.";
         }
         // Partidas seguidas só voltam a repetir perguntas quando as inéditas não bastam.
-        if (needs.Any(n => Available(n.Difficulty, includeUsed: false) < n.Needed)) usedQuestions.Clear();
+        if (needs.Any(n => Candidates(n.Difficulty, includeUsed: false).Count() < n.Needed)) usedQuestions[module.Name].Clear();
 
         questionIndex = 0;
         Enter(GamePhase.Countdown, now + Seconds(timings.CountdownSeconds));
@@ -104,7 +112,9 @@ public sealed class Match(IReadOnlyList<QuizQuestion> questions, IReadOnlyList<S
         if (option is < 0 or > 3) return "Alternativa inválida.";
         if (!players.TryGetValue(id, out var player)) return "Participante não encontrado.";
         if (player.Answered) return "Sua resposta já foi registrada.";
-        players[id] = player with { SelectedOption = option };
+        // Em décimos, como aparece na tela: tempos que se leem iguais são empate.
+        var answerMs = AnswerLimitMs - (int)(phaseEndsAt!.Value - now).TotalMilliseconds;
+        players[id] = player with { SelectedOption = option, AnswerMs = (int)Math.Round(answerMs / 100.0) * 100 };
         CloseIfEveryoneAnswered(now);
         return null;
     }
@@ -130,6 +140,7 @@ public sealed class Match(IReadOnlyList<QuizQuestion> questions, IReadOnlyList<S
         }
         ResetOrder();
         questionIndex = -1;
+        scoredQuestions = 0;
         current = null;
         Enter(GamePhase.Lobby, null);
         return null;
@@ -163,36 +174,55 @@ public sealed class Match(IReadOnlyList<QuizQuestion> questions, IReadOnlyList<S
             case GamePhase.QuestionOpen: Enter(GamePhase.Suspense, now + Seconds(timings.SuspenseSeconds)); break;
             case GamePhase.Suspense: Score(); Enter(GamePhase.Reveal, now + Seconds(timings.RevealSeconds)); break;
             case GamePhase.Reveal: Enter(GamePhase.Ranking, now + Seconds(timings.RankingSeconds)); break;
-            case GamePhase.Ranking when questionIndex + 1 < ladder.TotalQuestions: questionIndex++; OpenQuestion(now); break;
+            case GamePhase.Ranking when questionIndex + 1 < Ladder.TotalQuestions: questionIndex++; OpenQuestion(now); break;
             case GamePhase.Ranking: current = null; Enter(GamePhase.Finished, null); break;
         }
     }
 
-    public HostView ViewForHost(DateTimeOffset now) => new(Phase,
+    public HostView ViewForHost(DateTimeOffset now) => new(Phase, module.Name, module.Tiebreak,
         players.Values.OrderBy(p => p.Seat).Select(p => new HostPlayerView(p.Id, p.Name, p.Seat, p.Connected, p.Answered,
             OptionsLocked ? p.SelectedOption : null, ResultVisible ? p.Correct : null,
-            p.Balance, p.PreviousBalance, p.CorrectCount, p.PreviousCorrectCount, p.Position, p.PreviousPosition, RankOf(p, Current), RankOf(p, Previous))).ToArray(),
-        Leader?.Id, subjects.Where(s => selectedSubjects.Contains(s.Code)).ToArray(), questionIndex + 1, ladder.TotalQuestions, CurrentPrize, current?.Text, current?.Options, RemainingMs(now),
+            p.Balance, p.PreviousBalance, ResultVisible ? p.AnswerMs : null, p.TotalMs, p.PreviousTotalMs, p.CorrectCount, p.PreviousCorrectCount,
+            p.Position, p.PreviousPosition, RankOf(p, Current), RankOf(p, Previous), HasBestTiebreak(p))).ToArray(),
+        Leader?.Id, module.Subjects.Where(s => selectedSubjects.Contains(s.Code)).ToArray(), questionIndex + 1, Ladder.TotalQuestions, CurrentPrize, current?.Text, current?.Options, RemainingMs(now),
         ResultVisible ? current?.CorrectOption : null, timings.SuspenseSeconds);
 
-    public PhoneView? ViewForPlayer(string id, DateTimeOffset now) => !players.TryGetValue(id, out var p) ? null : new(Phase,
-        questionIndex + 1, ladder.TotalQuestions, CurrentPrize, current?.Text, current?.Options, RemainingMs(now),
+    public PhoneView? ViewForPlayer(string id, DateTimeOffset now) => !players.TryGetValue(id, out var p) ? null : new(Phase, module.Tiebreak,
+        questionIndex + 1, Ladder.TotalQuestions, CurrentPrize, current?.Text, current?.Options, RemainingMs(now),
         ResultVisible ? current?.CorrectOption : null, p.Name, p.Seat, p.SelectedOption, ResultVisible ? p.Correct : null,
-        p.Balance, p.CorrectCount, RankOf(p, Current),
-        p.Balance > 0 && players.Values.All(other => other.Balance <= p.Balance), players.Count,
-        IsLeader(id), CanFinish, Leader?.Name, Phase == GamePhase.Lobby && IsLeader(id) ? new LobbySettings(subjects, selectedSubjects.ToArray(), timings) : null);
+        p.Balance, p.AnswerMs, p.TotalMs, p.CorrectCount, RankOf(p, Current), HasBestTiebreak(p), players.Count,
+        IsLeader(id), CanFinish, Leader?.Name, Phase == GamePhase.Lobby && IsLeader(id) ? Settings : null);
 
-    /// <summary>Critério da classificação: acertos primeiro, dinheiro no desempate.</summary>
-    private static (int Correct, int Balance) Current(Player p) => (p.CorrectCount, p.Balance);
-    private static (int Correct, int Balance) Previous(Player p) => (p.PreviousCorrectCount, p.PreviousBalance);
+    private LobbySettings Settings => new(modules.Select(m => m.Name).ToArray(), module.Name, module.Subjects, selectedSubjects.ToArray(),
+        module.Tiebreak == Tiebreak.Time ? new QuestionCountRange(QuestionCount, MinQuestions, MaxQuestions) : null, timings);
 
-    /// <summary>Empatados em acertos e dinheiro dividem a colocação, e a seguinte é pulada: 1, 2, 2, 4.</summary>
-    private int RankOf(Player player, Func<Player, (int Correct, int Balance)> standing) =>
+    private int MaxQuestions => Math.Min(50, module.Questions.Count);
+    private int MinQuestions => Math.Min(5, MaxQuestions);
+    private int QuestionCount => Math.Clamp(questionCount, MinQuestions, MaxQuestions);
+    private IPrizeLadder Ladder => module.Tiebreak == Tiebreak.Money ? prizeLadder : new PlainLadder(QuestionCount);
+    private int AnswerLimitMs => (int)(timings.AnswerSeconds * 1000);
+
+    private static HashSet<string> AllSubjects(QuestionModule module) => module.Subjects.Select(s => s.Code).ToHashSet();
+
+    private IEnumerable<QuizQuestion> Candidates(char? difficulty, bool includeUsed) => module.Questions.Where(q =>
+        (difficulty is null || q.Difficulty == difficulty) && (module.Subjects.Count == 0 || selectedSubjects.Contains(q.SubjectCode))
+        && (includeUsed || !usedQuestions[module.Name].Contains(q.Id)));
+
+    /// <summary>Critério da classificação: acertos primeiro; no desempate, mais dinheiro ou menos tempo.</summary>
+    private (int Correct, int Tiebreak) Current(Player p) => (p.CorrectCount, module.Tiebreak == Tiebreak.Money ? p.Balance : -p.TotalMs);
+    private (int Correct, int Tiebreak) Previous(Player p) => (p.PreviousCorrectCount, module.Tiebreak == Tiebreak.Money ? p.PreviousBalance : -p.PreviousTotalMs);
+
+    /// <summary>O título ao lado de quem venceu: mais dinheiro ou menos tempo, entre quem acertou alguma.</summary>
+    private bool HasBestTiebreak(Player player) => player.CorrectCount > 0
+        && players.Values.Where(p => p.CorrectCount > 0).All(other => Current(other).Tiebreak <= Current(player).Tiebreak);
+
+    /// <summary>Empatados nos dois critérios dividem a colocação, e a seguinte é pulada: 1, 2, 2, 4.</summary>
+    private int RankOf(Player player, Func<Player, (int Correct, int Tiebreak)> standing) =>
         players.Values.Count(other => standing(other).CompareTo(standing(player)) > 0) + 1;
 
     private static TimeSpan Seconds(double value) => TimeSpan.FromSeconds(value);
 
-    private int CurrentPrize => questionIndex < 0 ? 0 : ladder.GetPrize(questionIndex);
+    private int CurrentPrize => questionIndex < 0 ? 0 : Ladder.GetPrize(questionIndex);
 
     private int? RemainingMs(DateTimeOffset now) => Phase is GamePhase.Countdown or GamePhase.QuestionOpen or GamePhase.Ranking && phaseEndsAt is { } end
         ? (int)Math.Max(0, (end - now).TotalMilliseconds) : null;
@@ -201,9 +231,9 @@ public sealed class Match(IReadOnlyList<QuizQuestion> questions, IReadOnlyList<S
 
     private void OpenQuestion(DateTimeOffset now)
     {
-        current = picker.Pick(questions, ladder.GetDifficulty(questionIndex), selectedSubjects, usedQuestions);
-        usedQuestions.Add(current.Id);
-        foreach (var player in players.Values.ToArray()) players[player.Id] = player with { SelectedOption = null, Correct = null };
+        current = picker.Pick(Candidates(Ladder.GetDifficulty(questionIndex), includeUsed: false).ToArray());
+        usedQuestions[module.Name].Add(current.Id);
+        foreach (var player in players.Values.ToArray()) players[player.Id] = player with { SelectedOption = null, Correct = null, AnswerMs = null };
         Enter(GamePhase.QuestionOpen, now + Seconds(timings.AnswerSeconds));
     }
 
@@ -217,11 +247,13 @@ public sealed class Match(IReadOnlyList<QuizQuestion> questions, IReadOnlyList<S
 
     private void Score()
     {
-        var prize = ladder.GetPrize(questionIndex);
+        var prize = Ladder.GetPrize(questionIndex);
+        scoredQuestions++;
         var scored = players.Values.Select(p =>
         {
             var correct = p.SelectedOption == current!.CorrectOption;
             return p with { Correct = correct, PreviousBalance = p.Balance, Balance = scoring.Apply(p.Balance, correct, prize),
+                PreviousTotalMs = p.TotalMs, TotalMs = p.TotalMs + (p.AnswerMs ?? AnswerLimitMs),
                 PreviousCorrectCount = p.CorrectCount, CorrectCount = p.CorrectCount + (correct ? 1 : 0) };
         });
         // Em empate, quem já estava na frente continua na frente: ninguém se move sem motivo.

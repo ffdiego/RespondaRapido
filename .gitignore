@@ -7,3 +7,5 @@ RespondaRapido/wwwroot/index.html
 .dotnet/
 .nuget/
 .env
+# Banco de outro jogo comercial: fica só nas máquinas de quem joga, porque o repositório é público.
+RespondaRapido/perguntas/Trivia Murder Party.csv

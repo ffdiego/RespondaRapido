@@ -19,7 +19,6 @@ var disconnectSeconds = Math.Clamp(app.Services.GetRequiredService<IOptions<Quiz
 app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(disconnectSeconds / 3), KeepAliveTimeout = TimeSpan.FromSeconds(disconnectSeconds * 2 / 3) });
 app.UseDefaultFiles(); app.UseStaticFiles();
 app.MapFallbackToFile("index.html");
-app.MapGet("/api/materias", (IQuestionCatalog catalog) => catalog.Subjects);
 app.Map("/ws", async (HttpContext context, GameSession game) => {
     if (!context.WebSockets.IsWebSocketRequest) { context.Response.StatusCode = 400; return; }
     using var socket = await context.WebSockets.AcceptWebSocketAsync();

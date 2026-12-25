@@ -63,7 +63,7 @@ function playPhase(desk, state, now) {
     case 'Reveal': (state.players.some(p => p.correct) ? sounds.right : sounds.nobody)(desk, now); break;
     // Os instantes acompanham as animações de Ranking.jsx e Finale.jsx.
     case 'Ranking':
-      if (state.players.some(p => p.balance > p.previousBalance)) sounds.coins(desk, now + .9);
+      if (state.players.some(p => p.correct)) sounds.coins(desk, now + .9);
       if (state.players.some(p => p.position !== p.previousPosition)) sounds.swap(desk, now + 2.4);
       break;
     case 'Finished': sounds.reveal(desk, now + .7); sounds.fanfare(desk, now + 2.6); break;

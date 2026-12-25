@@ -40,11 +40,12 @@ Prefira por .NET 10, C#, ASP.NET Core/WebSockets. Reavalie se essa combinação 
 
 ## Decisões já combinadas
 
-- A escada de valores imita o Show do Milhão, inclusive a última pergunta de R$ 1 milhão. Não suavize.
+- As perguntas vêm em módulos: cada CSV de `RespondaRapido/perguntas` é um, e quem lidera escolhe na sala. Com a coluna de dificuldade, vale a escada do Show do Milhão; sem ela, não há valor e quem lidera escolhe a quantidade.
+- A escada do módulo Show do Milhão imita o programa, inclusive a última pergunta de R$ 1 milhão. Não suavize.
 - Quem cai pode voltar sempre, em qualquer fase; só perde as perguntas que não conseguiu responder.
-- A classificação é por acertos; o dinheiro desempata. Empate nos dois divide a posição e pula a seguinte (1, 2, 2, 4).
-- O placar sempre mostra a quantidade de acertos e o dinheiro.
-- O final destaca quem venceu (mais acertos, desempate por dinheiro). Ao lado, com menos destaque, "Jogador mais rico" ou, em empate de dinheiro, "Jogadores mais ricos", com o total.
+- A classificação é por acertos. No Show do Milhão o dinheiro desempata; nos módulos sem dificuldade, o menor tempo somado de resposta (hipótese: sem resposta, soma o prazo inteiro). Empate nos dois divide a posição e pula a seguinte (1, 2, 2, 4).
+- O placar sempre mostra a quantidade de acertos e o critério de desempate (dinheiro ou tempo).
+- O final destaca quem venceu (mais acertos, com o desempate do módulo). Ao lado, com menos destaque, "Jogador mais rico" ou, em empate de dinheiro, "Jogadores mais ricos", com o total. Nos módulos por tempo, "Jogador mais rápido".
 - A tela grande só mostra, sem botões. Quem entrou primeiro lidera: escolhe temas e tempos, começa, pula esperas e abre nova partida pelo celular. Se cair, a próxima pessoa assume até a primeira voltar.
 - Quem lidera pode cancelar na contagem e, durante a partida, reiniciar (volta à sala, zerado) ou encerrar (final com os pontos até ali; a pergunta sem resultado não conta).
 - Uma contagem de 5 segundos antecede a primeira pergunta; daí em diante a partida avança sozinha até o final.
@@ -54,7 +55,6 @@ Prefira por .NET 10, C#, ASP.NET Core/WebSockets. Reavalie se essa combinação 
 
 Antes de fixar a mecânica, alinhe com o usuário:
 
-- origem e formato do banco de perguntas;
 - alternativas, respostas livres ou ambos;
 - temporizador e comportamento para quem não responde;
 - equipes e quantidade de rodadas;

@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { Face } from '../shared/Face.jsx';
-import { letters, money, seatColor } from '../shared/format.js';
+import { letters, seatColor } from '../shared/format.js';
+import { tiebreakOf } from '../shared/tiebreak.js';
 import { useCountdown, useTimeline } from '../shared/hooks.js';
 
 const jump = { type: 'spring', stiffness: 420, damping: 15 };
@@ -55,6 +56,16 @@ function Timer({ remainingMs }) {
   return <span className="timer" data-urgent={seconds <= 5 || undefined} role="timer"><b key={seconds}>{seconds}</b></span>;
 }
 
+/** Uma bolinha por pergunta; quando não cabem, só o número. */
+function Progress({ number, total }) {
+  if (total > 20) return <p className="pips"><b>{number}</b> de {total}</p>;
+  return (
+    <ol className="pips" aria-label={`Pergunta ${number} de ${total}`}>
+      {Array.from({ length: total }, (_, i) => <li key={i} data-state={i + 1 < number ? 'done' : i + 1 === number ? 'now' : 'next'}>{i + 1 === number && number}</li>)}
+    </ol>
+  );
+}
+
 export function QuestionStage({ state }) {
   const { phase, players, options, correctOption } = state;
   const step = useTimeline([1100, 2000], phase === 'Suspense');
@@ -68,10 +79,8 @@ export function QuestionStage({ state }) {
     <LayoutGroup>
       <div className="question-stage" data-lights={phase === 'Suspense' ? 'off' : 'on'} data-revealed={revealed || undefined}>
         <header className="topbar">
-          <ol className="pips" aria-label={`Pergunta ${state.questionNumber} de ${state.totalQuestions}`}>
-            {Array.from({ length: state.totalQuestions }, (_, i) => <li key={i} data-state={i + 1 < state.questionNumber ? 'done' : i + 1 === state.questionNumber ? 'now' : 'next'}>{i + 1 === state.questionNumber && state.questionNumber}</li>)}
-          </ol>
-          <strong className="prize">Vale {money(state.prize)}</strong>
+          <Progress number={state.questionNumber} total={state.totalQuestions} />
+          {state.prize > 0 && <strong className="prize">Vale {tiebreakOf(state).format(state.prize)}</strong>}
           {phase === 'QuestionOpen' ? <Timer remainingMs={state.remainingMs} /> : <span className="timer" data-hidden />}
         </header>
 
@@ -121,7 +130,7 @@ export function QuestionStage({ state }) {
               </span>
               <span className="desk-name">{player.name}</span>
               <span className="desk-status">
-                {revealed ? (player.correct ? `+${money(state.prize)}` : player.answered ? 'Errou' : 'Não respondeu')
+                {revealed ? (player.correct ? tiebreakOf(state).gain(state, player) : player.answered ? 'Errou' : 'Não respondeu')
                   : player.answered ? 'Respondeu!' : !player.connected ? 'Sem conexão' : phase === 'QuestionOpen' ? 'Pensando…' : 'Não respondeu'}
               </span>
             </motion.li>

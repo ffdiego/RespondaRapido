@@ -2,6 +2,7 @@ import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Crown } from '../shared/Crown.jsx';
+import { tiebreakOf } from '../shared/tiebreak.js';
 import { Face } from '../shared/Face.jsx';
 
 function joinAddress(joinHost) {
@@ -9,6 +10,8 @@ function joinAddress(joinHost) {
   const hostname = isLocal && joinHost ? joinHost : location.hostname;
   return `${location.protocol}//${hostname}${location.port ? `:${location.port}` : ''}/jogar`;
 }
+
+const maxThemes = 9;
 
 export function Lobby({ state, joinHost }) {
   const url = joinAddress(joinHost);
@@ -33,19 +36,21 @@ export function Lobby({ state, joinHost }) {
               </motion.li>
             ))}
           </AnimatePresence>
-          {players.length === 0 && <li className="nobody">Quem entrar primeiro escolhe os temas</li>}
+          {players.length === 0 && <li className="nobody">Quem entrar primeiro escolhe as perguntas</li>}
         </ul>
         <div className="themes">
-          <h2>Temas</h2>
+          <h2><b>{state.module}</b> {state.totalQuestions} perguntas</h2>
+          <p>{tiebreakOf(state).rule}</p>
           <ul>
             <AnimatePresence mode="popLayout">
-              {selectedSubjects.map(subject => (
+              {selectedSubjects.slice(0, maxThemes).map(subject => (
                 <motion.li key={subject.code} layout initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={{ type: 'spring', stiffness: 400, damping: 22 }}>{subject.name}</motion.li>
               ))}
+              {selectedSubjects.length > maxThemes && <motion.li key="mais" layout>+{selectedSubjects.length - maxThemes} temas</motion.li>}
             </AnimatePresence>
           </ul>
         </div>
-        {leader && <p className="leader-note"><b>{leader.name}</b> escolhe os temas e começa o jogo pelo celular</p>}
+        {leader && <p className="leader-note"><b>{leader.name}</b> escolhe as perguntas e começa o jogo pelo celular</p>}
       </section>
     </div>
   );

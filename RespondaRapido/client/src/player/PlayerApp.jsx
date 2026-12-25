@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Face } from '../shared/Face.jsx';
-import { hits, letters, money, seatColor } from '../shared/format.js';
+import { hits, letters, seatColor } from '../shared/format.js';
 import { useCountdown, useGameSocket } from '../shared/hooks.js';
+import { tiebreakOf } from '../shared/tiebreak.js';
 import { Crown } from '../shared/Crown.jsx';
 import { LeaderLobby } from './LeaderLobby.jsx';
 import { LeaderMenu } from './LeaderMenu.jsx';
@@ -27,7 +28,7 @@ export function PlayerApp() {
       data-result={state.phase === 'Reveal' ? (state.correct ? 'right' : 'wrong') : undefined}>
       <header>
         <i><Face seat={state.seat} /></i><b>{state.name}</b>{state.isLeader && !hasMenu && <Crown />}
-        {!['Lobby', 'Countdown', 'Ranking', 'Finished'].includes(state.phase) && <span>{money(state.balance)}</span>}
+        {!['Lobby', 'Countdown', 'Ranking', 'Finished'].includes(state.phase) && <span>{state.tiebreak === 'Money' ? tiebreakOf(state).format(state.balance) : hits(state.correctCount)}</span>}
         {hasMenu && <LeaderMenu canFinish={state.canFinish} questionPending={answering || waiting} send={send} />}
       </header>
       {status === 'reconnecting' && <p className="lost" role="status">Sem conexão. Voltando ao jogo…</p>}
@@ -83,19 +84,20 @@ function LeaderAction({ phase, send }) {
 }
 
 function Message({ state, send }) {
-  const { phase, correct, rank, playerCount, balance, correctCount, hasMostMoney } = state;
+  const { phase, correct, rank, playerCount, correctCount, bestTiebreak } = state;
+  const tiebreak = tiebreakOf(state);
   const champion = rank === 1 && correctCount > 0;
-  const score = `${hits(correctCount)} · ${money(balance)}`;
+  const score = `${hits(correctCount)} · ${tiebreak.format(tiebreak.total(state))}`;
   const view = {
-    Lobby: { mood: 'idle', title: 'Você está dentro!', text: `${state.leaderName} escolhe os temas e começa o jogo.` },
+    Lobby: { mood: 'idle', title: 'Você está dentro!', text: `${state.leaderName} escolhe as perguntas e começa o jogo.` },
     Countdown: { mood: 'happy', title: 'Vai começar!', text: 'Olhe para a tela grande.' },
     Reveal: correct
-      ? { mood: 'happy', title: 'Acertou!', text: `+${money(state.prize)}` }
+      ? { mood: 'happy', title: 'Acertou!', text: tiebreak.gain(state, state) }
       : { mood: 'sad', title: state.selectedOption === null ? 'Sem resposta' : 'Errou!', text: `Era ${letters[state.correctOption]}: ${state.options?.[state.correctOption]}` },
     Ranking: { mood: 'idle', title: `${rank}º de ${playerCount}`, text: score },
     Finished: {
-      mood: champion || hasMostMoney ? 'happy' : 'idle',
-      title: champion && hasMostMoney ? 'Você levou tudo!' : champion ? 'Você venceu!' : hasMostMoney ? 'Mais dinheiro!' : `${rank}º de ${playerCount}`,
+      mood: champion || bestTiebreak ? 'happy' : 'idle',
+      title: champion && bestTiebreak ? 'Você levou tudo!' : champion ? 'Você venceu!' : bestTiebreak ? tiebreak.phoneTitle : `${rank}º de ${playerCount}`,
       text: score,
     },
   }[phase];

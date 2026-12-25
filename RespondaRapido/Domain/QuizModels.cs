@@ -1,7 +1,13 @@
 namespace RespondaRapido.Domain;
 
-public sealed record QuizQuestion(int Id, int Number, string Text, string[] Options, int CorrectOption, char Difficulty, string SubjectCode);
+public sealed record QuizQuestion(int Id, string Text, string[] Options, int CorrectOption, char? Difficulty, string SubjectCode);
 public sealed record Subject(string Code, string Name);
+
+/// <summary>O que separa quem tem a mesma quantidade de acertos: mais dinheiro ou menos tempo somado para responder.</summary>
+public enum Tiebreak { Money, Time }
+
+/// <summary>Um conjunto de perguntas e as regras que valem para ele. <c>Subjects</c> vazio = perguntas sem tema.</summary>
+public sealed record QuestionModule(string Name, Tiebreak Tiebreak, IReadOnlyList<QuizQuestion> Questions, IReadOnlyList<Subject> Subjects);
 
 /// <summary>
 /// Lobby → Countdown → QuestionOpen → Suspense → Reveal → Ranking → (próxima pergunta ou Finished).
@@ -18,6 +24,11 @@ public sealed record Player(string Id, string Name, int Seat)
     public bool? Correct { get; init; }
     public int Balance { get; init; }
     public int PreviousBalance { get; init; }
+    /// <summary>Quanto demorou nesta pergunta.</summary>
+    public int? AnswerMs { get; init; }
+    /// <summary>Soma do tempo de todas as perguntas; sem resposta, conta o prazo inteiro.</summary>
+    public int TotalMs { get; init; }
+    public int PreviousTotalMs { get; init; }
     public int CorrectCount { get; init; }
     public int PreviousCorrectCount { get; init; }
     /// <summary>Linha que ocupa no placar (0 = topo). Nunca se repete; a colocação, que admite empate, é calculada em <see cref="Match"/>.</summary>
@@ -27,19 +38,23 @@ public sealed record Player(string Id, string Name, int Seat)
 }
 
 public sealed record HostPlayerView(string Id, string Name, int Seat, bool Connected, bool Answered, int? SelectedOption, bool? Correct,
-    int Balance, int PreviousBalance, int CorrectCount, int PreviousCorrectCount,
-    int Position, int PreviousPosition, int Rank, int PreviousRank);
+    int Balance, int PreviousBalance, int? AnswerMs, int TotalMs, int PreviousTotalMs, int CorrectCount, int PreviousCorrectCount,
+    int Position, int PreviousPosition, int Rank, int PreviousRank, bool BestTiebreak);
 
-public sealed record HostView(GamePhase Phase, IReadOnlyList<HostPlayerView> Players, string? LeaderId, IReadOnlyList<Subject> SelectedSubjects,
+public sealed record HostView(GamePhase Phase, string Module, Tiebreak Tiebreak, IReadOnlyList<HostPlayerView> Players, string? LeaderId, IReadOnlyList<Subject> SelectedSubjects,
     int QuestionNumber, int TotalQuestions, int Prize, string? Question, string[]? Options, int? RemainingMs, int? CorrectOption, double SuspenseSeconds);
 
 /// <summary>O que quem lidera pode ajustar na sala.</summary>
-public sealed record LobbySettings(IReadOnlyList<Subject> Subjects, IReadOnlyCollection<string> SelectedSubjects, PhaseTimings Timings);
+public sealed record LobbySettings(IReadOnlyList<string> Modules, string Module, IReadOnlyList<Subject> Subjects, IReadOnlyCollection<string> SelectedSubjects,
+    QuestionCountRange? QuestionCount, PhaseTimings Timings);
+
+/// <summary>Quantidade de perguntas, nos módulos que deixam escolher.</summary>
+public sealed record QuestionCountRange(int Value, int Min, int Max);
 
 /// <summary>O celular recebe apenas os dados do próprio jogador.</summary>
-public sealed record PhoneView(GamePhase Phase, int QuestionNumber, int TotalQuestions, int Prize, string? Question, string[]? Options,
-    int? RemainingMs, int? CorrectOption, string Name, int Seat, int? SelectedOption, bool? Correct, int Balance, int CorrectCount, int Rank,
-    bool HasMostMoney, int PlayerCount, bool IsLeader, bool CanFinish, string? LeaderName, LobbySettings? Settings);
+public sealed record PhoneView(GamePhase Phase, Tiebreak Tiebreak, int QuestionNumber, int TotalQuestions, int Prize, string? Question, string[]? Options,
+    int? RemainingMs, int? CorrectOption, string Name, int Seat, int? SelectedOption, bool? Correct, int Balance, int? AnswerMs, int TotalMs, int CorrectCount, int Rank,
+    bool BestTiebreak, int PlayerCount, bool IsLeader, bool CanFinish, string? LeaderName, LobbySettings? Settings);
 
 public sealed class QuizSettings
 {
@@ -51,7 +66,10 @@ public sealed class QuizSettings
     public double RankingSeconds { get; set; } = 8;
     /// <summary>Quanto tempo um celular pode ficar mudo antes de a partida deixar de esperar por ele.</summary>
     public double DisconnectSeconds { get; set; } = 12;
-    public string QuestionsFile { get; set; } = "perguntas.csv";
+    /// <summary>Pasta com um CSV por módulo de perguntas.</summary>
+    public string QuestionsFolder { get; set; } = "perguntas";
+    /// <summary>Quantidade inicial nos módulos em que quem lidera escolhe.</summary>
+    public int QuestionCount { get; set; } = 10;
     public int LobbyNameMinLength { get; set; } = 2;
     public int LobbyNameMaxLength { get; set; } = 24;
     public bool OpenBrowserOnStart { get; set; } = true;

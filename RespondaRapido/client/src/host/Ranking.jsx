@@ -1,16 +1,17 @@
 import React, { useEffect, useRef } from 'react';
 import { animate, motion } from 'motion/react';
 import { Face } from '../shared/Face.jsx';
-import { hits, money, seatColor } from '../shared/format.js';
+import { hits, seatColor } from '../shared/format.js';
+import { tiebreakOf } from '../shared/tiebreak.js';
 import { useCountdown, useTimeline } from '../shared/hooks.js';
 
-function Balance({ from, to, counting }) {
+function Total({ from, to, counting, format }) {
   const element = useRef(null);
   useEffect(() => {
-    if (!counting) { element.current.textContent = money(from); return; }
-    const run = animate(from, to, { duration: from === to ? 0 : 1.1, ease: 'easeOut', onUpdate: value => { if (element.current) element.current.textContent = money(Math.round(value)); } });
+    if (!counting) { element.current.textContent = format(from); return; }
+    const run = animate(from, to, { duration: from === to ? 0 : 1.1, ease: 'easeOut', onUpdate: value => { if (element.current) element.current.textContent = format(Math.round(value)); } });
     return () => run.stop();
-  }, [from, to, counting]);
+  }, [from, to, counting, format]);
   return <span className="row-balance" ref={element} />;
 }
 
@@ -19,9 +20,10 @@ function Upcoming({ remainingMs, last }) {
   return <p className="upcoming">{last ? 'Resultado final' : 'Próxima pergunta'} em <b>{seconds}</b></p>;
 }
 
-/** Começa na ordem anterior, soma os prêmios e só então leva cada um ao novo lugar. */
+/** Começa na ordem anterior, soma os prêmios ou os tempos e só então leva cada um ao novo lugar. */
 export function Ranking({ state }) {
   const { players } = state;
+  const { format, total, previous } = tiebreakOf(state);
   const step = useTimeline([900, 2400]);
   const counting = step >= 1;
   const moved = step >= 2;
@@ -54,10 +56,10 @@ export function Ranking({ state }) {
                 <i className="row-face"><Face seat={player.seat} mood={!player.connected ? 'offline' : player.correct ? 'happy' : moved && gained < 0 ? 'sad' : 'idle'} /></i>
                 <span className="row-name">{player.name}</span>
                 {moved && gained !== 0 && <motion.span className="row-climb" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: .9 }}>{gained > 0 ? `▲ ${gained}` : `▼ ${-gained}`}</motion.span>}
-                {counting && !moved && player.balance > player.previousBalance && (
-                  <motion.span className="row-gain" initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }}>+{money(player.balance - player.previousBalance)}</motion.span>
+                {counting && !moved && total(player) > previous(player) && (
+                  <motion.span className="row-gain" initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }}>+{format(total(player) - previous(player))}</motion.span>
                 )}
-                <Balance from={player.previousBalance} to={player.balance} counting={counting} />
+                <Total from={previous(player)} to={total(player)} counting={counting} format={format} />
                 <motion.b className="row-hits" animate={counting && player.correct ? { scale: [1, 1.35, 1] } : { scale: 1 }}>{hits(counting ? player.correctCount : player.previousCorrectCount)}</motion.b>
               </motion.div>
             </motion.li>

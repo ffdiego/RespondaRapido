@@ -12,11 +12,12 @@ namespace RespondaRapido.Infrastructure;
 public sealed class GameSession(IQuestionCatalog catalog, IPrizeLadder ladder, IScoringPolicy scoring, IQuestionPicker picker,
     IOptions<QuizSettings> settings, TimeProvider time, ILogger<GameSession> logger)
 {
-    private const int MaxMessageBytes = 4096;
+    private const int MaxMessageBytes = 16384;
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
     private readonly object gate = new();
-    private readonly Match match = new(catalog.Questions, catalog.Subjects, ladder, scoring, picker, new PhaseTimings(settings.Value.CountdownSeconds, settings.Value.AnswerSeconds, settings.Value.SuspenseSeconds, settings.Value.RevealSeconds, settings.Value.RankingSeconds));
+    private readonly Match match = new(catalog.Modules, ladder, scoring, picker,
+        new PhaseTimings(settings.Value.CountdownSeconds, settings.Value.AnswerSeconds, settings.Value.SuspenseSeconds, settings.Value.RevealSeconds, settings.Value.RankingSeconds), settings.Value.QuestionCount);
     private readonly ConcurrentDictionary<WebSocket, SemaphoreSlim> sendLocks = new();
     private readonly Dictionary<string, WebSocket> phones = [];
     /// <summary>Credencial secreta guardada no celular → jogador. É o que permite voltar depois de cair.</summary>
@@ -110,7 +111,7 @@ public sealed class GameSession(IQuestionCatalog catalog, IPrizeLadder ladder, I
             await ReadCommandsAsync(socket, message => ReadString(message, "type") switch
             {
                 "answer" => match.Answer(id, ReadInt(message, "option"), Now),
-                "configure" => ReadTimings(message) is { } timings ? match.Configure(id, ReadStringArray(message, "subjects"), timings) : "Mensagem inválida.",
+                "configure" => ReadTimings(message) is { } timings ? match.Configure(id, ReadString(message, "module"), ReadInt(message, "questionCount"), ReadStringArray(message, "subjects"), timings) : "Mensagem inválida.",
                 "start" => match.Start(id, Now),
                 // Um toque duplo ou atrasado traz a fase antiga e é ignorado, em vez de pular a seguinte.
                 "next" => ReadString(message, "phase") == match.Phase.ToString() ? match.Skip(id, Now) : null,
@@ -204,7 +205,7 @@ public sealed class GameSession(IQuestionCatalog catalog, IPrizeLadder ladder, I
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
     private static string[] ReadStringArray(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Array
-            ? value.EnumerateArray().Take(20).Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString() ?? "").ToArray() : [];
+            ? value.EnumerateArray().Take(100).Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString() ?? "").ToArray() : [];
     private static PhaseTimings? ReadTimings(JsonElement message)
     {
         if (!message.TryGetProperty("timings", out var timings) || timings.ValueKind != JsonValueKind.Object) return null;

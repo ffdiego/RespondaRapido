@@ -1,4 +1,5 @@
 import React from 'react';
+import { Stepper } from './Stepper.jsx';
 
 const steps = [
   { field: 'countdownSeconds', label: 'Contagem inicial', step: 1, min: 3, max: 15 },
@@ -10,34 +11,44 @@ const steps = [
 
 /** Controles de quem lidera. As escolhas ficam no servidor, para sobreviver se a liderança trocar de mãos. */
 export function LeaderLobby({ settings, playerCount, notice, send }) {
-  const { subjects, selectedSubjects, timings } = settings;
-  const configure = change => send({ type: 'configure', subjects: selectedSubjects, timings, ...change });
+  const { modules, module, subjects, selectedSubjects, questionCount, timings } = settings;
+  const configure = change => send({ type: 'configure', module, questionCount: questionCount?.value ?? 10, subjects: selectedSubjects, timings, ...change });
   const toggle = code => configure({ subjects: selectedSubjects.includes(code) ? selectedSubjects.filter(c => c !== code) : [...selectedSubjects, code] });
-  const adjust = ({ field, min, max }, delta) => configure({ timings: { ...timings, [field]: Math.min(max, Math.max(min, timings[field] + delta)) } });
+  const needsSubject = subjects.length > 0 && !selectedSubjects.length;
 
   return (
     <section className="leader">
       <h1>Você lidera a sala</h1>
-      <fieldset className="subjects">
-        <legend>Escolha os temas</legend>
-        {subjects.map(({ code, name }) => (
-          <label key={code}><input type="checkbox" checked={selectedSubjects.includes(code)} onChange={() => toggle(code)} />{name}</label>
-        ))}
-      </fieldset>
-      <details className="pace">
+      {modules.length > 1 && (
+        <fieldset className="modules">
+          <legend>Escolha as perguntas</legend>
+          {modules.map(name => (
+            <label key={name}><input type="radio" name="modulo" checked={name === module} onChange={() => configure({ module: name })} />{name}</label>
+          ))}
+        </fieldset>
+      )}
+      {questionCount && (
+        <div className="panel">
+          <Stepper label="Perguntas" value={questionCount.value} min={questionCount.min} max={questionCount.max} step={5} onChange={value => configure({ questionCount: value })} />
+        </div>
+      )}
+      {subjects.length > 0 && (
+        <fieldset className="subjects">
+          <legend>Escolha os temas</legend>
+          {subjects.map(({ code, name }) => (
+            <label key={code}><input type="checkbox" checked={selectedSubjects.includes(code)} onChange={() => toggle(code)} />{name}</label>
+          ))}
+        </fieldset>
+      )}
+      <details className="panel">
         <summary>Tempos</summary>
-        {steps.map(item => (
-          <div key={item.field}>
-            <span>{item.label}</span>
-            <button aria-label={`Diminuir ${item.label}`} disabled={timings[item.field] <= item.min} onClick={() => adjust(item, -item.step)}>−</button>
-            <output>{timings[item.field].toLocaleString('pt-BR')} s</output>
-            <button aria-label={`Aumentar ${item.label}`} disabled={timings[item.field] >= item.max} onClick={() => adjust(item, item.step)}>+</button>
-          </div>
+        {steps.map(({ field, ...item }) => (
+          <Stepper key={field} {...item} unit=" s" value={timings[field]} onChange={value => configure({ timings: { ...timings, [field]: value } })} />
         ))}
       </details>
       {notice && <p className="error" role="alert">{notice}</p>}
-      <button className="action" disabled={!selectedSubjects.length} onClick={() => send({ type: 'start' })}>
-        {!selectedSubjects.length ? 'Escolha um tema' : `Começar com ${playerCount} ${playerCount === 1 ? 'jogador' : 'jogadores'}`}
+      <button className="action" disabled={needsSubject} onClick={() => send({ type: 'start' })}>
+        {needsSubject ? 'Escolha um tema' : `Começar com ${playerCount} ${playerCount === 1 ? 'jogador' : 'jogadores'}`}
       </button>
     </section>
   );

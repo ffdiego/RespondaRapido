@@ -51,12 +51,19 @@ html.is-phone:has([data-result='wrong']) { background: #101650; }
 .subjects label:has(:checked) { border-color: var(--papel); background: var(--papel); color: var(--tinta); text-decoration: none; }
 .subjects label:has(:focus-visible) { outline: 3px solid var(--amarelo); outline-offset: 3px; }
 .subjects input { position: absolute; opacity: 0; }
-.pace { padding: 0 1rem; border-radius: 1rem; background: var(--tinta); }
-.pace summary { padding: .9rem 0; font-weight: 700; cursor: pointer; }
-.pace div { display: grid; grid-template-columns: 1fr 2.8rem 4rem 2.8rem; align-items: center; padding-bottom: .7rem; font-weight: 600; }
-.pace output { text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
-.pace button { height: 2.8rem; border-radius: .8rem; background: var(--palco); font-size: 1.4rem; font-weight: 800; }
-.pace button:disabled { opacity: .35; }
+.modules { display: grid; gap: .6rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.modules legend { margin-bottom: .7rem; padding: 0; font-weight: 600; color: var(--suave); }
+.modules label { position: relative; padding: .9rem 1.1rem; border: 2px solid #7280ff; border-radius: 1rem; font-size: 1.15rem; font-weight: 800; }
+.modules label:has(:checked) { border-color: var(--papel); background: var(--papel); color: var(--tinta); }
+.modules label:has(:focus-visible) { outline: 3px solid var(--amarelo); outline-offset: 3px; }
+.modules input { position: absolute; opacity: 0; }
+.panel { padding: .7rem 1rem 0; border-radius: 1rem; background: var(--tinta); }
+details.panel { padding-top: 0; }
+.panel summary { padding: .9rem 0; font-weight: 700; cursor: pointer; }
+.stepper { display: grid; grid-template-columns: 1fr 2.8rem 4rem 2.8rem; align-items: center; padding-bottom: .7rem; font-weight: 600; }
+.stepper output { text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
+.stepper button { height: 2.8rem; border-radius: .8rem; background: var(--palco); font-size: 1.4rem; font-weight: 800; }
+.stepper button:disabled { opacity: .35; }
 
 .menu-button { flex: none; width: 2.8rem; height: 2.8rem; border-radius: 50%; background: var(--tinta); font-size: .8rem; }
 .menu { width: 100%; max-width: 34rem; margin: auto auto 0; padding: 1.1rem 1.1rem calc(1.1rem + env(safe-area-inset-bottom)); border: 0; border-radius: 1.4rem 1.4rem 0 0; background: var(--papel); color: var(--tinta); }
